@@ -10,27 +10,10 @@ class Maker extends Model
 {
     use HasFactory;
 
-    public const CATEGORY_INTERNAL = 'internal';
-    public const CATEGORY_EXTERNAL = 'external';
-
     protected $fillable = [
-        'code',
         'name',
-        'category',
-        'is_active',
+        'notes',
     ];
-
-    protected function casts(): array
-    {
-        return [
-            'is_active' => 'boolean',
-        ];
-    }
-
-    public function incomingBatches(): HasMany
-    {
-        return $this->hasMany(IncomingBatch::class, 'default_maker_id');
-    }
 
     public function partUnits(): HasMany
     {

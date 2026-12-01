@@ -11,14 +11,9 @@ return new class extends Migration
         Schema::create('makers', function (Blueprint $table) {
             $table->engine = 'InnoDB';
             $table->id();
-            $table->string('code', 30)->unique();
-            $table->string('name', 150);
-            $table->string('category', 20)->default('internal'); // internal, external
-            $table->boolean('is_active')->default(true);
+            $table->string('name', 150)->unique();
+            $table->text('notes')->nullable();
             $table->timestamps();
-
-            $table->index(['is_active', 'name'], 'idx_makers_active_name');
-            $table->index('category', 'idx_makers_category');
         });
     }
 

@@ -13,15 +13,7 @@ class PartComposition extends Model
     protected $fillable = [
         'parent_part_id',
         'component_part_id',
-        'qty_required',
     ];
-
-    protected function casts(): array
-    {
-        return [
-            'qty_required' => 'integer',
-        ];
-    }
 
     public function parentPart(): BelongsTo
     {

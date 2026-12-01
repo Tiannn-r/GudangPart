@@ -40,7 +40,7 @@ class Part extends Model
             'part_compositions',
             'parent_part_id',
             'component_part_id'
-        )->withPivot('qty_required')->withTimestamps();
+        )->withTimestamps();
     }
 
     public function parentCompositions(): HasMany
@@ -55,12 +55,7 @@ class Part extends Model
             'part_compositions',
             'component_part_id',
             'parent_part_id'
-        )->withPivot('qty_required')->withTimestamps();
-    }
-
-    public function incomingBatches(): HasMany
-    {
-        return $this->hasMany(IncomingBatch::class, 'part_id');
+        )->withTimestamps();
     }
 
     public function partUnits(): HasMany

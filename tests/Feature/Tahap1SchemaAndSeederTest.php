@@ -2,16 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\AssembledSet;
-use App\Models\AssembledSetPart;
-use App\Models\IncomingBatch;
 use App\Models\Maker;
 use App\Models\Part;
 use App\Models\PartStatusLog;
 use App\Models\PartUnit;
 use App\Models\PartUnitComponent;
 use App\Models\Product;
-use App\Models\Shift;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -22,55 +18,62 @@ class Tahap1SchemaAndSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_database_config_uses_innodb_and_asia_jakarta_timezone(): void
+    public function test_database_config_uses_innodb(): void
     {
         $this->assertSame('InnoDB', config('database.connections.mysql.engine'));
         $this->assertSame('InnoDB', config('database.connections.mariadb.engine'));
-        $this->assertSame('Asia/Jakarta', config('app.timezone'));
     }
 
-    public function test_all_required_tables_and_indexes_exist(): void
+    public function test_seven_core_tables_and_required_indexes_exist_without_production_tables(): void
     {
-        $tables = [
+        $coreTables = [
             'makers',
             'products',
-            'shifts',
             'parts',
             'part_compositions',
-            'incoming_batches',
             'part_units',
             'part_unit_components',
-            'assembled_sets',
-            'assembled_set_parts',
             'part_status_logs',
             'personal_access_tokens',
         ];
 
-        foreach ($tables as $table) {
+        foreach ($coreTables as $table) {
             $this->assertTrue(Schema::hasTable($table), "Missing table {$table}");
         }
 
+        foreach (['shifts', 'incoming_batches', 'assembled_sets', 'assembled_set_parts'] as $forbidden) {
+            $this->assertFalse(Schema::hasTable($forbidden), "Table {$forbidden} should not exist");
+        }
+
+        // Index wajib part_units
         $this->assertTrue(Schema::hasIndex('part_units', ['part_id', 'serial_number']));
-        $this->assertTrue(Schema::hasIndex('assembled_sets', ['product_id', 'external_assembly_id']));
+        $this->assertTrue(Schema::hasIndex('part_units', ['serial_number']));
+        $this->assertTrue(Schema::hasIndex('part_units', ['set_code']));
+        $this->assertTrue(Schema::hasIndex('part_units', ['maker_id', 'status', 'allocated_product_id']));
+        $this->assertTrue(Schema::hasIndex('part_units', ['allocated_product_id', 'part_id', 'status']));
+
+        // Index wajib part_unit_components
+        $this->assertTrue(Schema::hasIndex('part_unit_components', ['part_unit_id', 'component_part_id']));
+        $this->assertTrue(Schema::hasIndex('part_unit_components', ['maker_id', 'component_part_id']));
+
+        // Index wajib part_status_logs & part_compositions
         $this->assertTrue(Schema::hasIndex('part_status_logs', ['event_uuid']));
+        $this->assertTrue(Schema::hasIndex('part_compositions', ['parent_part_id', 'component_part_id']));
     }
 
-    public function test_seeders_populate_shifts_product_p9_and_composite_parts_idempotently(): void
+    public function test_seeders_populate_product_p9_and_composite_recipe_idempotently(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $this->seed(DatabaseSeeder::class); // idempotent check
-
-        $this->assertSame(3, Shift::count());
-        $this->assertTrue(Shift::where('code', Shift::CODE_SHIFT_3)->value('crosses_midnight'));
+        $this->seed(DatabaseSeeder::class); // idempotent
 
         $p9 = Product::where('code', 'P9')->first();
         $this->assertNotNull($p9);
-        $token = $p9->createToken('p9-sync-client');
+        $token = $p9->createToken('p9-sync');
         $this->assertNotEmpty($token->plainTextToken);
 
         $this->assertSame(5, Part::count());
-        $part15 = Part::where('part_code', '15')->with('componentParts')->first();
-        $this->assertNotNull($part15);
+        $part15 = Part::where('part_code', '15')->with('componentParts')->firstOrFail();
+        $this->assertSame(Part::ROLE_MAIN, $part15->role);
         $this->assertTrue($part15->is_composite);
         $this->assertEqualsCanonicalizing(
             ['9', '4'],
@@ -78,119 +81,74 @@ class Tahap1SchemaAndSeederTest extends TestCase
         );
     }
 
-    public function test_model_relationships_for_composite_parts_sets_and_rework_history(): void
+    public function test_model_relationships_for_units_composite_makers_set_code_and_logs(): void
     {
         $this->seed(DatabaseSeeder::class);
 
-        $makerMain = Maker::create([
-            'code' => 'MKR-INT-01',
-            'name' => 'Line Internal A',
-            'category' => Maker::CATEGORY_INTERNAL,
-        ]);
-        $makerComp = Maker::create([
-            'code' => 'MKR-EXT-01',
-            'name' => 'Vendor B',
-            'category' => Maker::CATEGORY_EXTERNAL,
-        ]);
+        $makerA = Maker::create(['name' => 'Maker Internal A', 'notes' => 'Workshop 1']);
+        $makerB = Maker::create(['name' => 'Vendor B', 'notes' => 'Subkomponen']);
 
-        $shift1 = Shift::where('code', Shift::CODE_SHIFT_1)->firstOrFail();
-        $shift3 = Shift::where('code', Shift::CODE_SHIFT_3)->firstOrFail();
-        $productP9 = Product::where('code', 'P9')->firstOrFail();
+        $p9 = Product::where('code', 'P9')->firstOrFail();
+        $part1 = Part::where('part_code', '1')->firstOrFail();
+        $part12 = Part::where('part_code', '12')->firstOrFail();
         $part15 = Part::where('part_code', '15')->firstOrFail();
         $part9 = Part::where('part_code', '9')->firstOrFail();
         $part4 = Part::where('part_code', '4')->firstOrFail();
 
-        $batch = IncomingBatch::create([
-            'batch_code' => 'BATCH-20261201-S1-001',
-            'part_id' => $part15->id,
-            'production_date' => '2026-12-01',
-            'shift_id' => $shift1->id,
-            'default_maker_id' => $makerMain->id,
-            'created_by' => 'admin',
-        ]);
+        $setCode = 'P15-SET-001';
 
-        $unitOld = PartUnit::create([
+        $unit15 = PartUnit::create([
             'part_id' => $part15->id,
-            'serial_number' => 'P15-SN-001',
-            'incoming_batch_id' => $batch->id,
-            'maker_id' => $makerMain->id,
-            'shift_id' => $shift1->id,
-            'production_date' => '2026-12-01',
-            'allocated_product_id' => $productP9->id,
-            'status' => PartUnit::STATUS_HOLD,
-            'is_replaced_from_assy' => true,
-        ]);
-
-        PartUnitComponent::create([
-            'part_unit_id' => $unitOld->id,
-            'component_part_id' => $part9->id,
-            'maker_id' => $makerComp->id,
-            'shift_id' => $shift3->id,
-            'production_date' => '2026-11-30',
-        ]);
-        PartUnitComponent::create([
-            'part_unit_id' => $unitOld->id,
-            'component_part_id' => $part4->id,
-            'maker_id' => $makerMain->id,
-            'shift_id' => $shift1->id,
-            'production_date' => '2026-12-01',
-        ]);
-
-        $unitNew = PartUnit::create([
-            'part_id' => $part15->id,
-            'serial_number' => 'P15-SN-002',
-            'incoming_batch_id' => $batch->id,
-            'maker_id' => $makerMain->id,
-            'shift_id' => $shift1->id,
-            'production_date' => '2026-12-01',
-            'allocated_product_id' => $productP9->id,
+            'serial_number' => 'P15-SET-001',
+            'maker_id' => $makerA->id,
+            'allocated_product_id' => $p9->id,
             'status' => PartUnit::STATUS_DONE,
+            'set_code' => $setCode,
+            'last_event_at' => now(),
         ]);
 
-        $set = AssembledSet::create([
-            'product_id' => $productP9->id,
-            'external_assembly_id' => 101,
-            'tray_code' => 'WH/ASSY/000001',
-            'set_number' => 1,
-            'primary_sn' => 'P15-SN-002',
-            'assy_status' => 'Good',
-            'tf1_status' => 'Good',
-            'qc_status' => 'GOOD',
-            'wh_status' => 'ACCEPTED',
+        PartUnit::create([
+            'part_id' => $part12->id,
+            'serial_number' => 'P12-001',
+            'maker_id' => $makerA->id,
+            'allocated_product_id' => $p9->id,
+            'status' => PartUnit::STATUS_DONE,
+            'set_code' => $setCode,
         ]);
 
-        AssembledSetPart::create([
-            'assembled_set_id' => $set->id,
-            'part_unit_id' => $unitOld->id,
-            'link_status' => AssembledSetPart::LINK_REPLACED,
-            'linked_at' => now()->subHour(),
-            'replaced_at' => now(),
-            'replace_reason' => 'Ganti part rusak',
+        PartUnit::create([
+            'part_id' => $part1->id,
+            'serial_number' => 'P1-001',
+            'maker_id' => null, // data lama P9 bisa masuk tanpa maker dulu
+            'allocated_product_id' => $p9->id,
+            'status' => PartUnit::STATUS_DONE,
+            'set_code' => $setCode,
         ]);
-        AssembledSetPart::create([
-            'assembled_set_id' => $set->id,
-            'part_unit_id' => $unitNew->id,
-            'link_status' => AssembledSetPart::LINK_ACTIVE,
-            'linked_at' => now(),
+
+        PartUnitComponent::create([
+            'part_unit_id' => $unit15->id,
+            'component_part_id' => $part9->id,
+            'maker_id' => $makerB->id,
+        ]);
+        PartUnitComponent::create([
+            'part_unit_id' => $unit15->id,
+            'component_part_id' => $part4->id,
+            'maker_id' => $makerA->id,
         ]);
 
         PartStatusLog::create([
             'event_uuid' => (string) Str::uuid(),
-            'event_type' => 'part_replaced',
-            'product_id' => $productP9->id,
-            'part_unit_id' => $unitOld->id,
-            'assembled_set_id' => $set->id,
+            'part_unit_id' => $unit15->id,
             'old_status' => PartUnit::STATUS_SUPPLIED,
-            'new_status' => PartUnit::STATUS_HOLD,
+            'new_status' => PartUnit::STATUS_DONE,
+            'set_code' => $setCode,
             'changed_at' => now(),
-            'meta' => ['new_sn' => 'P15-SN-002'],
         ]);
 
-        $this->assertCount(2, $unitOld->components);
-        $this->assertCount(1, $set->activeParts);
-        $this->assertCount(1, $set->replacedParts);
-        $this->assertSame('P15-SN-002', $set->activeParts->first()->partUnit->serial_number);
-        $this->assertCount(1, $makerComp->partUnitComponents);
-        $this->assertCount(1, $set->statusLogs);
+        $this->assertCount(2, $unit15->components);
+        $this->assertCount(1, $unit15->statusLogs);
+        $this->assertSame('Vendor B', $unit15->components->firstWhere('component_part_id', $part9->id)->maker->name);
+        $this->assertCount(3, PartUnit::where('set_code', $setCode)->get());
+        $this->assertCount(3, $p9->partUnits);
     }
 }

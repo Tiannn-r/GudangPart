@@ -14,15 +14,10 @@ return new class extends Migration
             $table->foreignId('part_unit_id')->constrained('part_units')->cascadeOnDelete();
             $table->foreignId('component_part_id')->constrained('parts')->restrictOnDelete();
             $table->foreignId('maker_id')->nullable()->constrained('makers')->nullOnDelete();
-            $table->foreignId('shift_id')->nullable()->constrained('shifts')->nullOnDelete();
-            $table->date('production_date')->nullable();
-            $table->string('component_sn', 100)->nullable();
             $table->timestamps();
 
-            $table->unique(['part_unit_id', 'component_part_id'], 'uq_puc_unit_component');
-            $table->index(['maker_id', 'shift_id', 'production_date'], 'idx_puc_maker_shift_date');
-            $table->index('component_part_id', 'idx_puc_component_part');
-            $table->index('component_sn', 'idx_puc_component_sn');
+            $table->unique(['part_unit_id', 'component_part_id'], 'uq_part_unit_components_unit_comp');
+            $table->index(['maker_id', 'component_part_id'], 'idx_part_unit_components_maker_comp');
         });
     }
 

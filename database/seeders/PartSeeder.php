@@ -51,16 +51,13 @@ class PartSeeder extends Seeder
             );
         }
 
-        // Resep part gabungan: Part 15 tersusun dari Part 9 + Part 4
+        // Resep part gabungan: Part 15 = Part 9 + Part 4
         $parentPart15 = $savedParts['15'];
         foreach (['9', '4'] as $componentCode) {
             PartComposition::updateOrCreate(
                 [
                     'parent_part_id' => $parentPart15->id,
                     'component_part_id' => $savedParts[$componentCode]->id,
-                ],
-                [
-                    'qty_required' => 1,
                 ]
             );
         }

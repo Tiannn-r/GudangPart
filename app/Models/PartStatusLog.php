@@ -12,36 +12,22 @@ class PartStatusLog extends Model
 
     protected $fillable = [
         'event_uuid',
-        'event_type',
-        'product_id',
         'part_unit_id',
-        'assembled_set_id',
         'old_status',
         'new_status',
+        'set_code',
         'changed_at',
-        'meta',
     ];
 
     protected function casts(): array
     {
         return [
             'changed_at' => 'datetime',
-            'meta' => 'array',
         ];
-    }
-
-    public function product(): BelongsTo
-    {
-        return $this->belongsTo(Product::class, 'product_id');
     }
 
     public function partUnit(): BelongsTo
     {
         return $this->belongsTo(PartUnit::class, 'part_unit_id');
-    }
-
-    public function assembledSet(): BelongsTo
-    {
-        return $this->belongsTo(AssembledSet::class, 'assembled_set_id');
     }
 }

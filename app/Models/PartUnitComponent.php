@@ -14,17 +14,7 @@ class PartUnitComponent extends Model
         'part_unit_id',
         'component_part_id',
         'maker_id',
-        'shift_id',
-        'production_date',
-        'component_sn',
     ];
-
-    protected function casts(): array
-    {
-        return [
-            'production_date' => 'date',
-        ];
-    }
 
     public function partUnit(): BelongsTo
     {
@@ -39,10 +29,5 @@ class PartUnitComponent extends Model
     public function maker(): BelongsTo
     {
         return $this->belongsTo(Maker::class, 'maker_id');
-    }
-
-    public function shift(): BelongsTo
-    {
-        return $this->belongsTo(Shift::class, 'shift_id');
     }
 }

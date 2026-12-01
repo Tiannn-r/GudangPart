@@ -14,28 +14,10 @@ class Product extends Model
     protected $fillable = [
         'code',
         'name',
-        'is_active',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'is_active' => 'boolean',
-        ];
-    }
-
-    public function allocatedPartUnits(): HasMany
+    public function partUnits(): HasMany
     {
         return $this->hasMany(PartUnit::class, 'allocated_product_id');
-    }
-
-    public function assembledSets(): HasMany
-    {
-        return $this->hasMany(AssembledSet::class, 'product_id');
-    }
-
-    public function statusLogs(): HasMany
-    {
-        return $this->hasMany(PartStatusLog::class, 'product_id');
     }
 }

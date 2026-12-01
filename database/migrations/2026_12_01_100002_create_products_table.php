@@ -11,12 +11,9 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->engine = 'InnoDB';
             $table->id();
-            $table->string('code', 30)->unique(); // P9, S01, dst.
+            $table->string('code', 30)->unique(); // P9, S01
             $table->string('name', 150);
-            $table->boolean('is_active')->default(true);
             $table->timestamps();
-
-            $table->index(['is_active', 'code'], 'idx_products_active_code');
         });
     }
 

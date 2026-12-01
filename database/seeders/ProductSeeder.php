@@ -11,10 +11,7 @@ class ProductSeeder extends Seeder
     {
         Product::updateOrCreate(
             ['code' => 'P9'],
-            [
-                'name' => 'Final Assy P9',
-                'is_active' => true,
-            ]
+            ['name' => 'Final Assy P9']
         );
     }
 }

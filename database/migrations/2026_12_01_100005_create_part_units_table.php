@@ -13,23 +13,18 @@ return new class extends Migration
             $table->id();
             $table->foreignId('part_id')->constrained('parts')->restrictOnDelete();
             $table->string('serial_number', 100);
-            $table->foreignId('incoming_batch_id')->nullable()->constrained('incoming_batches')->nullOnDelete();
             $table->foreignId('maker_id')->nullable()->constrained('makers')->nullOnDelete();
-            $table->foreignId('shift_id')->nullable()->constrained('shifts')->nullOnDelete();
-            $table->date('production_date')->nullable();
             $table->foreignId('allocated_product_id')->nullable()->constrained('products')->nullOnDelete();
             $table->string('status', 30)->default('Tersedia');
-            $table->boolean('is_replaced_from_assy')->default(false);
-            $table->text('last_reason')->nullable();
+            $table->string('set_code', 100)->nullable();
             $table->timestamp('last_event_at')->nullable();
             $table->timestamps();
 
             $table->unique(['part_id', 'serial_number'], 'uq_part_units_part_sn');
             $table->index('serial_number', 'idx_part_units_sn');
-            $table->index(['maker_id', 'shift_id', 'production_date'], 'idx_part_units_maker_shift_date');
-            $table->index(['allocated_product_id', 'status', 'part_id'], 'idx_part_units_prod_status_part');
-            $table->index(['status', 'part_id'], 'idx_part_units_status_part');
-            $table->index(['production_date', 'status'], 'idx_part_units_date_status');
+            $table->index('set_code', 'idx_part_units_set_code');
+            $table->index(['maker_id', 'status', 'allocated_product_id'], 'idx_part_units_maker_status_prod');
+            $table->index(['allocated_product_id', 'part_id', 'status'], 'idx_part_units_prod_part_status');
         });
     }
 
