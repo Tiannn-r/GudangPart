@@ -298,8 +298,8 @@
                             @endif
                             <th class="px-3 py-2.5">Part</th>
                             <th class="px-3 py-2.5">Serial Number</th>
-                            <th class="px-3 py-2.5">Maker &amp; Penyusun</th>
-                            <th class="px-3 py-2.5">Produk</th>
+                            <th class="px-3 py-2.5 pr-5">Maker &amp; Penyusun</th>
+                            <th class="py-2.5 pl-6 pr-3">Produk</th>
                             <th class="px-3 py-2.5">Status</th>
                             <th class="px-3 py-2.5">Set Code</th>
                         </tr>
@@ -332,7 +332,7 @@
                                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-slate-800 tabular-nums">
                                     {{ $unit->serial_number }}
                                 </td>
-                                <td class="px-3 py-2.5">
+                                <td class="px-3 py-2.5 pr-5">
                                     @php
                                         $hasComponents = $unit->part?->is_composite && $unit->components->isNotEmpty();
                                     @endphp
@@ -358,7 +358,7 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="whitespace-nowrap px-3 py-2.5 text-slate-700">
+                                <td class="whitespace-nowrap py-2.5 pl-6 pr-3 text-slate-700">
                                     {{ $unit->allocatedProduct?->code ?? 'Gudang' }}
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-2.5">
@@ -387,14 +387,16 @@
                                     <td class="border-t border-slate-200"></td>
                                     <td class="border-t border-slate-200"></td>
                                     <td colspan="4" class="border-t border-slate-200 px-3 py-2.5">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <span class="mr-1 text-xs font-medium text-slate-500">Penyusun:</span>
-                                            @foreach ($unit->components as $comp)
-                                                <span class="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-xs">
-                                                    <span class="font-semibold text-slate-800">Part {{ $comp->componentPart?->part_code }}:</span>
-                                                    <span class="text-slate-600">{{ $comp->maker?->name ?? '-' }}</span>
-                                                </span>
-                                            @endforeach
+                                        <div class="flex items-start gap-2">
+                                            <span class="shrink-0 pt-0.5 text-xs font-medium text-slate-500">Penyusun:</span>
+                                            <div class="grid w-fit grid-cols-2 gap-1.5 sm:grid-cols-4">
+                                                @foreach ($unit->components as $comp)
+                                                    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded border border-slate-200 bg-white px-2 py-0.5 text-xs">
+                                                        <span class="font-semibold text-slate-800">Part {{ $comp->componentPart?->part_code }}:</span>
+                                                        <span class="text-slate-600">{{ $comp->maker?->name ?? '-' }}</span>
+                                                    </span>
+                                                @endforeach
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>
@@ -454,7 +456,7 @@
                                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs font-medium text-slate-900 tabular-nums">
                                     {{ $setRow->set_code }}
                                 </td>
-                                <td class="px-3 py-2.5">
+                                <td class="px-3 py-2.5 pr-5">
                                     <div class="flex flex-wrap gap-1.5">
                                         @foreach ($setUnits as $u)
                                             <span class="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700">
