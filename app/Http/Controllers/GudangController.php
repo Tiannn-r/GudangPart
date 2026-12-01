@@ -9,6 +9,7 @@ use App\Models\PartUnit;
 use App\Models\PartUnitComponent;
 use App\Models\Product;
 use App\Services\BulkMakerService;
+use App\Services\PartImportService;
 use App\Services\PartQueryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,13 +18,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GudangController extends Controller
 {
     public function __construct(
         private readonly PartQueryService $partQuery,
-        private readonly BulkMakerService $bulkMaker
+        private readonly BulkMakerService $bulkMaker,
+        private readonly PartImportService $partImport
     ) {
     }
 
@@ -263,6 +266,57 @@ class GudangController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    public function downloadImportTemplate(): BinaryFileResponse
+    {
+        $tmpBase = tempnam(sys_get_temp_dir(), 'gp_tpl_');
+        $xlsxPath = ($tmpBase !== false ? $tmpBase : storage_path('app/template_tmp')) . '.xlsx';
+        if ($tmpBase !== false && is_file($tmpBase)) {
+            @unlink($tmpBase);
+        }
+
+        $this->partImport->buildStandardTemplateXlsx($xlsxPath);
+
+        return response()
+            ->download($xlsxPath, 'template-standar-gudang-part.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])
+            ->deleteFileAfterSend(true);
+    }
+
+    public function importParts(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'import_file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:20480'],
+            'update_existing' => ['nullable', 'boolean'],
+            'auto_create_maker' => ['nullable', 'boolean'],
+        ]);
+
+        $file = $validated['import_file'];
+        $result = $this->partImport->importFile(
+            $file->getRealPath(),
+            (string) $file->getClientOriginalExtension(),
+            $request->boolean('update_existing', true),
+            $request->boolean('auto_create_maker', true)
+        );
+
+        $this->partQuery->clearKpiCache();
+
+        $summary = sprintf(
+            'Import selesai: %d baris diproses (%d baru, %d diperbarui, %d dilewati).',
+            $result['processed_rows'],
+            $result['created'],
+            $result['updated'],
+            $result['skipped_rows']
+        );
+
+        $redirect = back()->with('success', $summary);
+        if (!empty($result['errors'])) {
+            $redirect->with('csv_errors', array_slice($result['errors'], 0, 10));
+        }
+
+        return $redirect;
     }
 
     public function showSet(string $setCode): JsonResponse

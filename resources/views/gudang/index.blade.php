@@ -81,6 +81,15 @@
         <div class="flex flex-wrap items-center gap-2">
             @if ($isAdmin)
                 <button type="button"
+                        @click="openModal = 'importExcel'"
+                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">
+                    <svg class="h-4 w-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15V3m0 0 4 4m-4-4-4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                    </svg>
+                    Import Excel
+                </button>
+
+                <button type="button"
                         @click="openModal = 'csvMaker'"
                         class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">
                     <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -549,6 +558,80 @@
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        {{-- Modal: Import Data Part (Excel .xlsx / .csv Terstandar) --}}
+        <div x-show="openModal === 'importExcel'"
+             x-cloak
+             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+            <div @click.outside="openModal = null" class="w-full max-w-xl rounded-lg border border-slate-200 bg-white p-5">
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 class="text-base font-semibold text-slate-900">Import Part (Excel / CSV)</h2>
+                    <button type="button" @click="openModal = null" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="rounded-md border border-slate-200 bg-slate-50 p-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-800">1. Template Standar Excel (.xlsx)</p>
+                                <p class="text-xs text-slate-500">Berisi contoh isian &amp; sheet Panduan_Standar.</p>
+                            </div>
+                            <a href="{{ route('admin.import.template') }}"
+                               class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100">
+                                Unduh Template
+                            </a>
+                        </div>
+                        <div class="mt-2.5 flex flex-wrap gap-1 border-t border-slate-200 pt-2 font-mono text-[11px] text-slate-600">
+                            <span class="rounded bg-white px-1.5 py-0.5 border border-slate-200">part_code*</span>
+                            <span class="rounded bg-white px-1.5 py-0.5 border border-slate-200">serial_number*</span>
+                            <span class="rounded bg-white px-1.5 py-0.5 border border-slate-200">maker_name</span>
+                            @foreach ($compositeRecipes as $compParent)
+                                @foreach ($compParent['components'] as $subComp)
+                                    <span class="rounded bg-white px-1.5 py-0.5 border border-slate-200">comp_{{ $subComp['part_code'] }}_maker</span>
+                                @endforeach
+                            @endforeach
+                            <span class="rounded bg-white px-1.5 py-0.5 border border-slate-200">product_code</span>
+                            <span class="rounded bg-white px-1.5 py-0.5 border border-slate-200">status</span>
+                            <span class="rounded bg-white px-1.5 py-0.5 border border-slate-200">set_code</span>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.import.store') }}" enctype="multipart/form-data" class="space-y-3 rounded-md border border-slate-200 p-3">
+                        @csrf
+                        <p class="text-xs font-semibold text-slate-800">2. Upload File (.xlsx / .csv)</p>
+                        <input type="file"
+                               name="import_file"
+                               accept=".xlsx,.csv,.txt"
+                               required
+                               class="block w-full text-sm text-slate-700">
+
+                        <div class="flex flex-wrap gap-4 text-xs text-slate-700">
+                            <label class="inline-flex items-center gap-1.5">
+                                <input type="hidden" name="update_existing" value="0">
+                                <input type="checkbox" name="update_existing" value="1" checked class="rounded border-slate-300">
+                                Perbarui jika SN sudah ada
+                            </label>
+                            <label class="inline-flex items-center gap-1.5">
+                                <input type="hidden" name="auto_create_maker" value="0">
+                                <input type="checkbox" name="auto_create_maker" value="1" checked class="rounded border-slate-300">
+                                Buat maker baru otomatis
+                            </label>
+                        </div>
+
+                        <div class="flex justify-end gap-2">
+                            <button type="button" @click="openModal = null" class="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+                                Batal
+                            </button>
+                            <button type="submit" class="cursor-pointer rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">
+                                Import
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
 

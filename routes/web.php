@@ -29,6 +29,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/part-units/bulk-maker', [GudangController::class, 'bulkAssignMaker'])->name('bulk-maker');
         Route::get('/maker-csv/template', [GudangController::class, 'downloadMakerCsv'])->name('maker-csv.download');
         Route::post('/maker-csv/import', [GudangController::class, 'uploadMakerCsv'])->name('maker-csv.upload');
+        Route::get('/import/template', [GudangController::class, 'downloadImportTemplate'])->name('import.template');
+        Route::post('/import', [GudangController::class, 'importParts'])->name('import.store');
 
         // Menu User
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
