@@ -182,68 +182,94 @@
             </div>
         </form>
 
+        @foreach ($parts as $part)
+            <form id="part-form-{{ $part->id }}" method="POST" action="{{ route('settings.parts.update', $part) }}">
+                @csrf
+                @method('PUT')
+            </form>
+        @endforeach
+
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
                 <thead class="bg-slate-50 text-xs font-medium text-slate-600">
                     <tr>
-                        <th class="px-3 py-2">Kode</th>
-                        <th class="px-3 py-2">Nama Part</th>
-                        <th class="px-3 py-2">Peran</th>
-                        <th class="px-3 py-2">Gabungan</th>
-                        <th class="px-3 py-2">Penyusun</th>
-                        <th class="px-3 py-2 text-right">Aksi</th>
+                        <th class="w-24 px-3 py-2.5">Kode</th>
+                        <th class="min-w-[180px] px-3 py-2.5">Nama Part</th>
+                        <th class="w-36 px-3 py-2.5">Peran</th>
+                        <th class="w-24 px-3 py-2.5 text-center">Gabungan</th>
+                        <th class="min-w-[220px] px-3 py-2.5">Penyusun</th>
+                        <th class="w-24 px-3 py-2.5 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200">
+                <tbody class="divide-y divide-slate-200 bg-white">
                     @foreach ($parts as $part)
                         @php
                             $selectedCompIds = $part->componentParts->pluck('id')->all();
+                            $formId = 'part-form-' . $part->id;
                         @endphp
-                        <tr>
-                            <td colspan="6" class="p-0">
-                                <form method="POST" action="{{ route('settings.parts.update', $part) }}"
-                                      class="grid grid-cols-12 items-center gap-2 px-3 py-2">
-                                    @csrf
-                                    @method('PUT')
-                                    <div class="col-span-2">
-                                        <input type="text" name="part_code" value="{{ $part->part_code }}" required
-                                               class="w-full rounded border border-slate-200 px-2 py-1 text-sm font-medium">
-                                    </div>
-                                    <div class="col-span-3">
-                                        <input type="text" name="name" value="{{ $part->name }}" required
-                                               class="w-full rounded border border-slate-200 px-2 py-1 text-sm">
-                                    </div>
-                                    <div class="col-span-2">
-                                        <select name="role" class="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs">
-                                            <option value="main" @selected($part->role === 'main')>main</option>
-                                            <option value="component" @selected($part->role === 'component')>component</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-span-1">
-                                        <input type="hidden" name="is_composite" value="0">
-                                        <input type="checkbox" name="is_composite" value="1" @checked($part->is_composite)
-                                               aria-label="Part gabungan" class="rounded border-slate-300">
-                                    </div>
-                                    <div class="col-span-3 flex flex-wrap gap-2 text-xs">
-                                        @if ($part->role === 'main')
-                                            @foreach ($componentOptions->where('id', '!=', $part->id) as $opt)
-                                                <label class="inline-flex items-center gap-1 text-slate-600">
-                                                    <input type="checkbox" name="component_ids[]" value="{{ $opt->id }}"
-                                                           @checked(in_array($opt->id, $selectedCompIds, true))
-                                                           class="rounded border-slate-300">
-                                                    P{{ $opt->part_code }}
-                                                </label>
-                                            @endforeach
-                                        @else
-                                            <span class="text-slate-400">-</span>
-                                        @endif
-                                    </div>
-                                    <div class="col-span-1 text-right">
-                                        <button type="submit" class="cursor-pointer rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                                            Simpan
-                                        </button>
-                                    </div>
-                                </form>
+                        <tr x-data="{ role: '{{ $part->role }}', isComposite: {{ $part->is_composite ? 'true' : 'false' }} }"
+                            class="hover:bg-slate-50">
+                            <td class="px-3 py-2">
+                                <input type="text"
+                                       form="{{ $formId }}"
+                                       name="part_code"
+                                       value="{{ $part->part_code }}"
+                                       required
+                                       aria-label="Kode Part {{ $part->part_code }}"
+                                       class="w-full rounded border border-slate-200 px-2.5 py-1 text-sm font-medium text-slate-900">
+                            </td>
+                            <td class="px-3 py-2">
+                                <input type="text"
+                                       form="{{ $formId }}"
+                                       name="name"
+                                       value="{{ $part->name }}"
+                                       required
+                                       aria-label="Nama Part {{ $part->part_code }}"
+                                       class="w-full rounded border border-slate-200 px-2.5 py-1 text-sm text-slate-800">
+                            </td>
+                            <td class="px-3 py-2">
+                                <select form="{{ $formId }}"
+                                        name="role"
+                                        x-model="role"
+                                        aria-label="Peran Part {{ $part->part_code }}"
+                                        class="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800">
+                                    <option value="main">main</option>
+                                    <option value="component">component</option>
+                                </select>
+                            </td>
+                            <td class="px-3 py-2 text-center">
+                                <input type="hidden" form="{{ $formId }}" name="is_composite" value="0">
+                                <input type="checkbox"
+                                       form="{{ $formId }}"
+                                       name="is_composite"
+                                       value="1"
+                                       x-model="isComposite"
+                                       :disabled="role !== 'main'"
+                                       aria-label="Part gabungan {{ $part->part_code }}"
+                                       class="h-4 w-4 rounded border-slate-300 disabled:opacity-40">
+                            </td>
+                            <td class="px-3 py-2">
+                                <div x-show="role === 'main' && isComposite" x-cloak class="flex flex-wrap gap-2.5 text-xs">
+                                    @foreach ($componentOptions->where('id', '!=', $part->id) as $opt)
+                                        <label class="inline-flex cursor-pointer items-center gap-1 text-slate-700">
+                                            <input type="checkbox"
+                                                   form="{{ $formId }}"
+                                                   name="component_ids[]"
+                                                   value="{{ $opt->id }}"
+                                                   @checked(in_array($opt->id, $selectedCompIds, true))
+                                                   class="rounded border-slate-300">
+                                            <span>P{{ $opt->part_code }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <span x-show="role !== 'main' || !isComposite" class="text-xs text-slate-400">-</span>
+                            </td>
+                            <td class="px-3 py-2 text-right">
+                                <button type="submit"
+                                        form="{{ $formId }}"
+                                        class="cursor-pointer rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                                    Simpan
+                                </button>
                             </td>
                         </tr>
                     @endforeach
