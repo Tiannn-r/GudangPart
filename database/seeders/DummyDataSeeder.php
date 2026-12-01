@@ -34,10 +34,11 @@ class DummyDataSeeder extends Seeder
         $part9 = Part::where('part_code', '9')->firstOrFail();
         $part4 = Part::where('part_code', '4')->firstOrFail();
 
-        $makerPresisi = Maker::firstOrCreate(['name' => 'PT Presisi Utama'], ['notes' => 'Part utama & final']);
-        $makerKarya = Maker::firstOrCreate(['name' => 'CV Karya Mandiri'], ['notes' => 'Komponen Part 9']);
-        $makerSinar = Maker::firstOrCreate(['name' => 'PT Sinar Teknik'], ['notes' => 'Komponen Part 4']);
-        $makerMitra = Maker::firstOrCreate(['name' => 'PT Mitra Baja'], ['notes' => 'Part 1 & Part 12']);
+        // Maker adalah per orang yang membuat / bertanggung jawab atas unit part
+        $abdul = Maker::firstOrCreate(['name' => 'Abdul'], ['notes' => 'Pembuat Part 15']);
+        $imel = Maker::firstOrCreate(['name' => 'Imel'], ['notes' => 'Pembuat Part 9']);
+        $heni = Maker::firstOrCreate(['name' => 'Heni'], ['notes' => 'Pembuat Part 4']);
+        $budi = Maker::firstOrCreate(['name' => 'Budi'], ['notes' => 'Pembuat Part 1 & Part 12']);
 
         // 1. 3 Set lengkap untuk P9 + 1 Set untuk S01
         $sets = [
@@ -47,11 +48,11 @@ class DummyDataSeeder extends Seeder
                 'status_p1' => PartUnit::STATUS_DONE,
                 'status_p12' => PartUnit::STATUS_DONE,
                 'status_p15' => PartUnit::STATUS_DONE,
-                'maker_p1' => $makerMitra->id,
-                'maker_p12' => $makerPresisi->id,
-                'maker_p15' => $makerPresisi->id,
-                'maker_p9' => $makerKarya->id,
-                'maker_p4' => $makerSinar->id,
+                'maker_p1' => $budi->id,
+                'maker_p12' => $abdul->id,
+                'maker_p15' => $abdul->id,
+                'maker_p9' => $imel->id,
+                'maker_p4' => $heni->id,
             ],
             [
                 'set_code' => 'P9-15-2612-002',
@@ -59,11 +60,11 @@ class DummyDataSeeder extends Seeder
                 'status_p1' => 'Good',
                 'status_p12' => 'Good',
                 'status_p15' => 'Good',
-                'maker_p1' => $makerPresisi->id,
-                'maker_p12' => $makerMitra->id,
-                'maker_p15' => $makerPresisi->id,
-                'maker_p9' => $makerSinar->id,
-                'maker_p4' => $makerKarya->id,
+                'maker_p1' => $abdul->id,
+                'maker_p12' => $budi->id,
+                'maker_p15' => $abdul->id,
+                'maker_p9' => $heni->id,
+                'maker_p4' => $imel->id,
             ],
             [
                 'set_code' => 'P9-15-2612-003',
@@ -71,11 +72,11 @@ class DummyDataSeeder extends Seeder
                 'status_p1' => PartUnit::STATUS_HOLD,
                 'status_p12' => PartUnit::STATUS_SUPPLIED,
                 'status_p15' => PartUnit::STATUS_HOLD,
-                'maker_p1' => $makerMitra->id,
+                'maker_p1' => $budi->id,
                 'maker_p12' => null,
-                'maker_p15' => $makerPresisi->id,
-                'maker_p9' => $makerKarya->id,
-                'maker_p4' => $makerSinar->id,
+                'maker_p15' => $abdul->id,
+                'maker_p9' => $imel->id,
+                'maker_p4' => $heni->id,
             ],
             [
                 'set_code' => 'S01-15-2612-001',
@@ -83,11 +84,11 @@ class DummyDataSeeder extends Seeder
                 'status_p1' => 'Good',
                 'status_p12' => 'Good',
                 'status_p15' => 'Good',
-                'maker_p1' => $makerPresisi->id,
-                'maker_p12' => $makerMitra->id,
-                'maker_p15' => $makerPresisi->id,
-                'maker_p9' => $makerKarya->id,
-                'maker_p4' => $makerKarya->id,
+                'maker_p1' => $abdul->id,
+                'maker_p12' => $budi->id,
+                'maker_p15' => $abdul->id,
+                'maker_p9' => $imel->id,
+                'maker_p4' => $imel->id,
             ],
         ];
 
@@ -107,11 +108,11 @@ class DummyDataSeeder extends Seeder
             $num = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
             $t = now()->subDays(2)->addHours($i);
 
-            $this->upsertUnit($part1->id, "GDG-P1-{$num}", $i % 2 === 0 ? $makerMitra->id : $makerPresisi->id, null, PartUnit::STATUS_TERSEDIA, null, $t);
-            $this->upsertUnit($part12->id, "GDG-P12-{$num}", $i % 2 === 0 ? $makerPresisi->id : $makerMitra->id, null, PartUnit::STATUS_TERSEDIA, null, $t);
+            $this->upsertUnit($part1->id, "GDG-P1-{$num}", $i % 2 === 0 ? $budi->id : $abdul->id, null, PartUnit::STATUS_TERSEDIA, null, $t);
+            $this->upsertUnit($part12->id, "GDG-P12-{$num}", $i % 2 === 0 ? $abdul->id : $budi->id, null, PartUnit::STATUS_TERSEDIA, null, $t);
 
-            $u15 = $this->upsertUnit($part15->id, "GDG-P15-{$num}", $makerPresisi->id, null, PartUnit::STATUS_TERSEDIA, null, $t);
-            $this->upsertCompositeMakers($u15->id, $part9->id, $makerKarya->id, $part4->id, $makerSinar->id);
+            $u15 = $this->upsertUnit($part15->id, "GDG-P15-{$num}", $abdul->id, null, PartUnit::STATUS_TERSEDIA, null, $t);
+            $this->upsertCompositeMakers($u15->id, $part9->id, $imel->id, $part4->id, $heni->id);
         }
 
         // 3. Unit lama P9 tanpa Maker (untuk uji filter Belum Ada Maker, Isi Maker Massal, & CSV Maker)

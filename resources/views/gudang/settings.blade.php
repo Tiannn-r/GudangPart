@@ -33,12 +33,12 @@
                 <input type="text"
                        name="name"
                        required
-                       placeholder="Nama maker"
+                       placeholder="Nama maker (mis. Abdul)"
                        class="flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm">
                 <input type="text"
                        name="notes"
-                       placeholder="Catatan"
-                       class="w-36 rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+                       placeholder="Bagian (mis. Part 15)"
+                       class="w-40 rounded-md border border-slate-300 px-3 py-1.5 text-sm">
                 <button type="submit" class="cursor-pointer rounded-md bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-slate-800">
                     Tambah
                 </button>
