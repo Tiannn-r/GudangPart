@@ -327,7 +327,6 @@
                                 @endif
                                 <td class="whitespace-nowrap px-3 py-2.5 font-medium text-slate-900">
                                     Part {{ $unit->part?->part_code }}
-                                    <span class="block text-xs font-normal text-slate-500">{{ $unit->part?->name }}</span>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-slate-800 tabular-nums">
                                     {{ $unit->serial_number }}
