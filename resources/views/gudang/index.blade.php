@@ -381,12 +381,17 @@
                             </tr>
                             @if ($hasComponents)
                                 <tr x-show="!!expandedUnits[{{ $unit->id }}]" x-cloak class="bg-[#F8FAFC]">
-                                    <td colspan="{{ $isAdmin ? 7 : 6 }}" class="border-t border-slate-200 px-4 py-2.5">
+                                    @if ($isAdmin)
+                                        <td class="border-t border-slate-200"></td>
+                                    @endif
+                                    <td class="border-t border-slate-200"></td>
+                                    <td class="border-t border-slate-200"></td>
+                                    <td colspan="4" class="border-t border-slate-200 px-3 py-2.5">
                                         <div class="flex flex-wrap items-center gap-1.5">
                                             <span class="mr-1 text-xs font-medium text-slate-500">Penyusun:</span>
                                             @foreach ($unit->components as $comp)
                                                 <span class="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-xs">
-                                                    <span class="font-semibold text-slate-800">P{{ $comp->componentPart?->part_code }}:</span>
+                                                    <span class="font-semibold text-slate-800">Part {{ $comp->componentPart?->part_code }}:</span>
                                                     <span class="text-slate-600">{{ $comp->maker?->name ?? '-' }}</span>
                                                 </span>
                                             @endforeach
