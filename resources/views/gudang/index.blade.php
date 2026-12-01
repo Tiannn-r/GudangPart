@@ -296,12 +296,12 @@
                                            class="h-4 w-4 rounded border-slate-300 text-slate-900">
                                 </th>
                             @endif
-                            <th class="px-3 py-2.5">Part</th>
-                            <th class="px-3 py-2.5">Serial Number</th>
-                            <th class="px-3 py-2.5 pr-5">Maker &amp; Penyusun</th>
-                            <th class="py-2.5 pl-6 pr-3">Produk</th>
-                            <th class="px-3 py-2.5">Status</th>
-                            <th class="px-3 py-2.5">Set Code</th>
+                            <th class="w-32 px-3 py-2.5">Part</th>
+                            <th class="w-40 px-3 py-2.5">Serial Number</th>
+                            <th class="px-3 py-2.5 pr-6">Maker &amp; Penyusun</th>
+                            <th class="w-28 py-2.5 pl-6 pr-3">Produk</th>
+                            <th class="w-28 px-3 py-2.5">Status</th>
+                            <th class="w-36 px-3 py-2.5">Set Code</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 bg-white">
