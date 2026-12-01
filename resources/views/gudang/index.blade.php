@@ -135,8 +135,11 @@
     {{-- 1 Baris Filter --}}
     <form method="GET" action="{{ route($boardRouteName) }}" class="mb-4 rounded-lg border border-slate-200 bg-white p-3">
         <input type="hidden" name="tab" value="{{ $tab }}">
+        @if (!empty($filters['product_id']))
+            <input type="hidden" name="product_id" value="{{ $filters['product_id'] }}">
+        @endif
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-12">
-            <div class="lg:col-span-3">
+            <div class="lg:col-span-4">
                 <input type="text"
                        name="q"
                        value="{{ $filters['q'] ?? '' }}"
@@ -160,20 +163,6 @@
             </div>
 
             <div class="lg:col-span-2">
-                <select name="product_id"
-                        aria-label="Filter Produk"
-                        class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-700">
-                    <option value="">Semua Produk</option>
-                    <option value="gudang" @selected(($filters['product_id'] ?? '') === 'gudang')>Gudang</option>
-                    @foreach ($products as $product)
-                        <option value="{{ $product->id }}" @selected((string) ($filters['product_id'] ?? '') === (string) $product->id)>
-                            {{ $product->code }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="lg:col-span-2">
                 <select name="part_id"
                         aria-label="Filter Jenis Part"
                         class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-700">
@@ -186,11 +175,11 @@
                 </select>
             </div>
 
-            <div class="lg:col-span-1">
+            <div class="lg:col-span-2">
                 <select name="status"
                         aria-label="Filter Status"
-                        class="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800 focus:border-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-700">
-                    <option value="">Status</option>
+                        class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-700">
+                    <option value="">Semua Status</option>
                     @foreach ($statusOptions as $st)
                         <option value="{{ $st }}" @selected(($filters['status'] ?? '') === $st)>{{ $st }}</option>
                     @endforeach
@@ -202,7 +191,7 @@
                         class="flex-1 cursor-pointer rounded-md bg-slate-800 px-3 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-slate-700">
                     Filter
                 </button>
-                <a href="{{ route($boardRouteName, ['tab' => $tab]) }}"
+                <a href="{{ route($boardRouteName, array_filter(['tab' => $tab, 'product_id' => $filters['product_id'] ?? null])) }}"
                    class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-50">
                     Reset
                 </a>
