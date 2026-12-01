@@ -7,6 +7,7 @@ use App\Models\Part;
 use App\Models\PartUnit;
 use App\Models\PartUnitComponent;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\PartQueryService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,8 +26,10 @@ class Tahap4WebAndTwoWaySearchTest extends TestCase
         Cache::store('file')->forget(PartQueryService::KPI_CACHE_KEY);
     }
 
-    public function test_dashboard_kpis_are_cached_in_file_and_two_way_maker_search_finds_composite_parts(): void
+    public function test_public_board_shows_sidebar_products_without_admin_settings_and_caches_kpis(): void
     {
+        Product::firstOrCreate(['code' => 'S01'], ['name' => 'Produk S01']);
+
         $part1 = Part::where('part_code', '1')->firstOrFail();
         $part12 = Part::where('part_code', '12')->firstOrFail();
         $part15 = Part::where('part_code', '15')->firstOrFail();
@@ -77,9 +80,14 @@ class Tahap4WebAndTwoWaySearchTest extends TestCase
             'maker_id' => $makerEmpat->id,
         ]);
 
-        // 1. Halaman utama + cache file 3 menit
+        // 1. Halaman utama: tampil sidebar produk (P9 & S01) & KPI, TANPA menu Pengaturan/User/Admin
         $this->get('/')
             ->assertOk()
+            ->assertSee('List Part P9')
+            ->assertSee('List Part S01')
+            ->assertSee('Stok Gudang')
+            ->assertDontSee('Pengaturan')
+            ->assertDontSee('Tambah Part')
             ->assertSee('Total Part')
             ->assertSee('Tersedia')
             ->assertSee('Good')
@@ -119,8 +127,69 @@ class Tahap4WebAndTwoWaySearchTest extends TestCase
             ->assertJsonCount(3, 'units');
     }
 
-    public function test_store_composite_part_bulk_maker_csv_export_and_settings_crud(): void
+    public function test_admin_auth_and_user_management_routes(): void
     {
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('/admin/users')->assertRedirect('/admin/login');
+        $this->get('/admin/pengaturan')->assertRedirect('/admin/login');
+
+        // Login gagal
+        $this->from('/admin/login')
+            ->post('/admin/login', [
+                'email' => 'admin@gmail.com',
+                'password' => 'salah123',
+            ])
+            ->assertRedirect('/admin/login')
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Login berhasil dengan akun seeder default admin@gmail.com / admin123
+        $this->post('/admin/login', [
+            'email' => 'admin@gmail.com',
+            'password' => 'admin123',
+        ])->assertRedirect('/admin/pengaturan');
+        $this->assertAuthenticated();
+
+        $this->get('/admin')
+            ->assertOk()
+            ->assertSee('Pengaturan')
+            ->assertSee('User')
+            ->assertSee('Tambah Part');
+
+        // Menu User CRUD
+        $this->get('/admin/users')
+            ->assertOk()
+            ->assertSee('admin@gmail.com');
+
+        $this->post('/admin/users', [
+            'name' => 'Abdul Operator',
+            'email' => 'abdul@gmail.com',
+            'password' => 'secret123',
+        ])->assertRedirect('/admin/users');
+
+        $newUser = User::where('email', 'abdul@gmail.com')->firstOrFail();
+
+        $this->put("/admin/users/{$newUser->id}", [
+            'name' => 'Abdul QC',
+            'email' => 'abdul@gmail.com',
+        ])->assertRedirect('/admin/users');
+        $this->assertSame('Abdul QC', $newUser->fresh()->name);
+
+        // Tidak boleh hapus diri sendiri
+        $admin = User::where('email', 'admin@gmail.com')->firstOrFail();
+        $this->delete("/admin/users/{$admin->id}")->assertRedirect();
+        $this->assertDatabaseHas('users', ['id' => $admin->id]);
+
+        // Hapus user lain berhasil
+        $this->delete("/admin/users/{$newUser->id}")->assertRedirect('/admin/users');
+        $this->assertDatabaseMissing('users', ['id' => $newUser->id]);
+    }
+
+    public function test_admin_store_composite_part_bulk_maker_csv_export_and_settings_crud(): void
+    {
+        $admin = User::where('email', 'admin@gmail.com')->firstOrFail();
+        $this->actingAs($admin);
+
         $part15 = Part::where('part_code', '15')->firstOrFail();
         $part9 = Part::where('part_code', '9')->firstOrFail();
         $part4 = Part::where('part_code', '4')->firstOrFail();
@@ -128,8 +197,8 @@ class Tahap4WebAndTwoWaySearchTest extends TestCase
         $makerA = Maker::create(['name' => 'Maker Satu']);
         $makerB = Maker::create(['name' => 'Maker Dua']);
 
-        // 1. Tambah unit part gabungan baru melalui form web
-        $this->post('/part-units', [
+        // 1. Tambah unit part gabungan baru melalui form admin
+        $this->post('/admin/part-units', [
             'part_id' => $part15->id,
             'serial_number' => 'MANUAL-15-01',
             'maker_id' => $makerA->id,
@@ -137,7 +206,7 @@ class Tahap4WebAndTwoWaySearchTest extends TestCase
                 $part9->id => $makerB->id,
                 $part4->id => $makerA->id,
             ],
-        ])->assertRedirect('/');
+        ])->assertRedirect('/admin');
 
         $unit = PartUnit::where('serial_number', 'MANUAL-15-01')->firstOrFail();
         $this->assertDatabaseHas('part_unit_components', [
@@ -154,7 +223,7 @@ class Tahap4WebAndTwoWaySearchTest extends TestCase
             'status' => PartUnit::STATUS_TERSEDIA,
         ]);
 
-        $this->post('/part-units/bulk-maker', [
+        $this->post('/admin/part-units/bulk-maker', [
             'unit_ids' => [$u1->id],
             'maker_id' => $makerB->id,
         ])->assertRedirect();
@@ -176,38 +245,38 @@ class Tahap4WebAndTwoWaySearchTest extends TestCase
             'makers.csv',
             "part_code,serial_number,maker_name\n1,CSV-1-01,Maker Satu\n"
         );
-        $this->post('/maker-csv/import', [
+        $this->post('/admin/maker-csv/import', [
             'csv_file' => $uploadFile,
             'only_empty_maker' => '1',
         ])->assertRedirect();
         $this->assertSame($makerA->id, $uEmpty->fresh()->maker_id);
 
-        // 3. Pengaturan: Tambah Produk S01, Buat API Token, Cabut Token, Tambah Maker & Part
-        $this->get('/pengaturan')->assertOk();
+        // 3. Pengaturan Admin: Tambah Produk S01, Buat API Token, Cabut Token, Tambah Maker & Part
+        $this->get('/admin/pengaturan')->assertOk();
 
-        $this->post('/pengaturan/makers', ['name' => 'Maker Baru', 'notes' => 'Area B'])
-            ->assertRedirect('/pengaturan');
+        $this->post('/admin/pengaturan/makers', ['name' => 'Maker Baru', 'notes' => 'Area B'])
+            ->assertRedirect('/admin/pengaturan');
         $this->assertDatabaseHas('makers', ['name' => 'Maker Baru']);
 
-        $this->post('/pengaturan/products', ['code' => 'S01', 'name' => 'Produk S01'])
-            ->assertRedirect('/pengaturan');
+        $this->post('/admin/pengaturan/products', ['code' => 'S01', 'name' => 'Produk S01'])
+            ->assertRedirect('/admin/pengaturan');
         $s01 = Product::where('code', 'S01')->firstOrFail();
 
-        $tokenRes = $this->post("/pengaturan/products/{$s01->id}/tokens", ['token_name' => 'assy-s01']);
-        $tokenRes->assertRedirect('/pengaturan')->assertSessionHas('new_token_plain');
+        $tokenRes = $this->post("/admin/pengaturan/products/{$s01->id}/tokens", ['token_name' => 'assy-s01']);
+        $tokenRes->assertRedirect('/admin/pengaturan')->assertSessionHas('new_token_plain');
 
         $tokenId = $s01->tokens()->firstOrFail()->id;
-        $this->delete("/pengaturan/products/{$s01->id}/tokens/{$tokenId}")
-            ->assertRedirect('/pengaturan');
+        $this->delete("/admin/pengaturan/products/{$s01->id}/tokens/{$tokenId}")
+            ->assertRedirect('/admin/pengaturan');
         $this->assertSame(0, $s01->tokens()->count());
 
-        $this->post('/pengaturan/parts', [
+        $this->post('/admin/pengaturan/parts', [
             'part_code' => '20',
             'name' => 'Frame 20',
             'role' => 'main',
             'is_composite' => '1',
             'component_ids' => [$part9->id],
-        ])->assertRedirect('/pengaturan');
+        ])->assertRedirect('/admin/pengaturan');
 
         $part20 = Part::where('part_code', '20')->firstOrFail();
         $this->assertDatabaseHas('part_compositions', [

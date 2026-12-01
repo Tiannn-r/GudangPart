@@ -29,6 +29,16 @@ class GudangController extends Controller
 
     public function index(Request $request): View
     {
+        return $this->renderBoard($request, isAdmin: false);
+    }
+
+    public function adminIndex(Request $request): View
+    {
+        return $this->renderBoard($request, isAdmin: true);
+    }
+
+    private function renderBoard(Request $request, bool $isAdmin): View
+    {
         $tab = $request->query('tab') === 'sets' ? 'sets' : 'parts';
         $filters = $request->only(['q', 'maker_id', 'product_id', 'part_id', 'status']);
 
@@ -55,7 +65,21 @@ class GudangController extends Controller
             $units = $this->partQuery->paginateUnits($filters);
         }
 
+        $activeProductLabel = null;
+        $productFilter = $filters['product_id'] ?? '';
+        if ($productFilter === 'gudang') {
+            $activeProductLabel = 'Stok Gudang';
+        } elseif ($productFilter !== '' && is_numeric($productFilter)) {
+            $found = $products->firstWhere('id', (int) $productFilter);
+            if ($found) {
+                $activeProductLabel = "Produk {$found->code}";
+            }
+        }
+
         return view('gudang.index', [
+            'isAdmin' => $isAdmin,
+            'boardRouteName' => $isAdmin ? 'admin.index' : 'gudang.index',
+            'activeProductLabel' => $activeProductLabel,
             'tab' => $tab,
             'filters' => $filters,
             'kpis' => $kpis,
@@ -134,7 +158,7 @@ class GudangController extends Controller
 
         $this->partQuery->clearKpiCache();
 
-        return redirect()->route('gudang.index')->with('success', 'Part baru berhasil ditambahkan.');
+        return redirect()->route('admin.index')->with('success', 'Part baru berhasil ditambahkan.');
     }
 
     public function bulkAssignMaker(Request $request): RedirectResponse

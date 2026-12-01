@@ -6,7 +6,7 @@
 <div class="space-y-6">
     <div class="flex items-center justify-between">
         <h1 class="text-xl font-semibold tracking-tight text-slate-900">Pengaturan Master</h1>
-        <a href="{{ route('gudang.index') }}"
+        <a href="{{ route('admin.index') }}"
            class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Kembali
         </a>
@@ -28,7 +28,7 @@
         <section class="rounded-lg border border-slate-200 bg-white p-4">
             <h2 class="mb-3 text-base font-semibold text-slate-900">Daftar Maker</h2>
 
-            <form method="POST" action="{{ route('settings.makers.store') }}" class="mb-4 flex gap-2">
+            <form method="POST" action="{{ route('admin.settings.makers.store') }}" class="mb-4 flex gap-2">
                 @csrf
                 <input type="text"
                        name="name"
@@ -47,7 +47,7 @@
             <div class="divide-y divide-slate-200 border-t border-slate-200">
                 @forelse ($makers as $maker)
                     <div class="flex items-center justify-between gap-2 py-2.5 text-sm">
-                        <form method="POST" action="{{ route('settings.makers.update', $maker) }}" class="flex flex-1 items-center gap-2">
+                        <form method="POST" action="{{ route('admin.settings.makers.update', $maker) }}" class="flex flex-1 items-center gap-2">
                             @csrf
                             @method('PUT')
                             <input type="text" name="name" value="{{ $maker->name }}" required
@@ -59,7 +59,7 @@
                                 Simpan
                             </button>
                         </form>
-                        <form method="POST" action="{{ route('settings.makers.destroy', $maker) }}">
+                        <form method="POST" action="{{ route('admin.settings.makers.destroy', $maker) }}">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="cursor-pointer rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">
@@ -77,7 +77,7 @@
         <section class="rounded-lg border border-slate-200 bg-white p-4">
             <h2 class="mb-3 text-base font-semibold text-slate-900">Produk &amp; Token API</h2>
 
-            <form method="POST" action="{{ route('settings.products.store') }}" class="mb-4 flex gap-2">
+            <form method="POST" action="{{ route('admin.settings.products.store') }}" class="mb-4 flex gap-2">
                 @csrf
                 <input type="text"
                        name="code"
@@ -104,7 +104,7 @@
                                 <span class="ml-2 text-xs tabular-nums text-slate-400">({{ $product->part_units_count }} unit)</span>
                             </div>
 
-                            <form method="POST" action="{{ route('settings.products.tokens.store', $product) }}" class="flex items-center gap-1.5">
+                            <form method="POST" action="{{ route('admin.settings.products.tokens.store', $product) }}" class="flex items-center gap-1.5">
                                 @csrf
                                 <input type="text" name="token_name" placeholder="Nama token"
                                        class="w-28 rounded border border-slate-300 px-2 py-1 text-xs">
@@ -122,7 +122,7 @@
                                             {{ $token->name }}
                                             <span class="text-slate-400">· dibuat {{ $token->created_at?->format('d/m/y H:i') }}</span>
                                         </span>
-                                        <form method="POST" action="{{ route('settings.products.tokens.destroy', [$product, $token->id]) }}">
+                                        <form method="POST" action="{{ route('admin.settings.products.tokens.destroy', [$product, $token->id]) }}">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="cursor-pointer text-red-600 hover:underline">Cabut</button>
@@ -141,7 +141,7 @@
     <section class="rounded-lg border border-slate-200 bg-white p-4" x-data="{ newIsComposite: false }">
         <h2 class="mb-3 text-base font-semibold text-slate-900">Katalog Part &amp; Resep Gabungan</h2>
 
-        <form method="POST" action="{{ route('settings.parts.store') }}" class="mb-4 rounded-md border border-slate-200 bg-slate-50 p-3">
+        <form method="POST" action="{{ route('admin.settings.parts.store') }}" class="mb-4 rounded-md border border-slate-200 bg-slate-50 p-3">
             @csrf
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
                 <div class="sm:col-span-2">
@@ -183,7 +183,7 @@
         </form>
 
         @foreach ($parts as $part)
-            <form id="part-form-{{ $part->id }}" method="POST" action="{{ route('settings.parts.update', $part) }}">
+            <form id="part-form-{{ $part->id }}" method="POST" action="{{ route('admin.settings.parts.update', $part) }}">
                 @csrf
                 @method('PUT')
             </form>

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Gudang Part')
+@section('title', ($activeProductLabel ? $activeProductLabel . ' - ' : '') . 'Gudang Part')
 
 @section('content')
 @php
@@ -56,7 +56,7 @@
         }
     }
 
-    $currentUnitIds = $units ? $units->getCollection()->pluck('id')->values()->all() : [];
+    $currentUnitIds = ($isAdmin && $units) ? $units->getCollection()->pluck('id')->values()->all() : [];
 @endphp
 
 <div x-data="gudangBoard({
@@ -67,17 +67,28 @@
 })">
     {{-- Header Aksi --}}
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-xl font-semibold tracking-tight text-slate-900">Pantau Part &amp; Maker</h1>
+        <div class="flex items-center gap-2.5">
+            <h1 class="text-xl font-semibold tracking-tight text-slate-900">
+                {{ $activeProductLabel ? 'List Part ' . $activeProductLabel : 'Semua Part & Maker' }}
+            </h1>
+            @if ($isAdmin)
+                <span class="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                    Admin
+                </span>
+            @endif
+        </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <button type="button"
-                    @click="openModal = 'csvMaker'"
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">
-                <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                </svg>
-                CSV Maker
-            </button>
+            @if ($isAdmin)
+                <button type="button"
+                        @click="openModal = 'csvMaker'"
+                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">
+                    <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                    </svg>
+                    CSV Maker
+                </button>
+            @endif
 
             <a href="{{ route('gudang.export-csv', $filters) }}"
                class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">
@@ -88,14 +99,16 @@
                 Export
             </a>
 
-            <button type="button"
-                    @click="openModal = 'addPart'"
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-slate-800">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
-                </svg>
-                Tambah Part
-            </button>
+            @if ($isAdmin)
+                <button type="button"
+                        @click="openModal = 'addPart'"
+                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-slate-800">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+                    </svg>
+                    Tambah Part
+                </button>
+            @endif
         </div>
     </div>
 
@@ -120,7 +133,7 @@
     </section>
 
     {{-- 1 Baris Filter --}}
-    <form method="GET" action="{{ route('gudang.index') }}" class="mb-4 rounded-lg border border-slate-200 bg-white p-3">
+    <form method="GET" action="{{ route($boardRouteName) }}" class="mb-4 rounded-lg border border-slate-200 bg-white p-3">
         <input type="hidden" name="tab" value="{{ $tab }}">
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-12">
             <div class="lg:col-span-3">
@@ -189,7 +202,7 @@
                         class="flex-1 cursor-pointer rounded-md bg-slate-800 px-3 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-slate-700">
                     Filter
                 </button>
-                <a href="{{ route('gudang.index', ['tab' => $tab]) }}"
+                <a href="{{ route($boardRouteName, ['tab' => $tab]) }}"
                    class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-50">
                     Reset
                 </a>
@@ -200,11 +213,11 @@
     {{-- Tab Daftar Part / Daftar Set --}}
     <div class="mb-3 flex items-center justify-between border-b border-slate-200">
         <div class="flex gap-1">
-            <a href="{{ route('gudang.index', array_merge($filters, ['tab' => 'parts'])) }}"
+            <a href="{{ route($boardRouteName, array_merge($filters, ['tab' => 'parts'])) }}"
                class="-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors duration-150 {{ $tab === 'parts' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800' }}">
                 Daftar Part
             </a>
-            <a href="{{ route('gudang.index', array_merge($filters, ['tab' => 'sets'])) }}"
+            <a href="{{ route($boardRouteName, array_merge($filters, ['tab' => 'sets'])) }}"
                class="-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors duration-150 {{ $tab === 'sets' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800' }}">
                 Daftar Set
             </a>
@@ -212,61 +225,63 @@
     </div>
 
     @if ($tab === 'parts')
-        {{-- Bar Aksi Isi Maker Massal --}}
-        <div x-show="selectedIds.length > 0"
-             x-cloak
-             class="mb-3 rounded-lg border border-slate-300 bg-white p-3">
-            <form method="POST" action="{{ route('gudang.bulk-maker') }}" class="flex flex-wrap items-end gap-3">
-                @csrf
-                <template x-for="id in selectedIds" :key="id">
-                    <input type="hidden" name="unit_ids[]" :value="id">
-                </template>
+        @if ($isAdmin)
+            {{-- Bar Aksi Isi Maker Massal (Khusus Admin) --}}
+            <div x-show="selectedIds.length > 0"
+                 x-cloak
+                 class="mb-3 rounded-lg border border-slate-300 bg-white p-3">
+                <form method="POST" action="{{ route('admin.bulk-maker') }}" class="flex flex-wrap items-end gap-3">
+                    @csrf
+                    <template x-for="id in selectedIds" :key="id">
+                        <input type="hidden" name="unit_ids[]" :value="id">
+                    </template>
 
-                <div class="text-sm font-medium text-slate-800">
-                    <span class="tabular-nums" x-text="selectedIds.length"></span> dipilih
-                </div>
+                    <div class="text-sm font-medium text-slate-800">
+                        <span class="tabular-nums" x-text="selectedIds.length"></span> dipilih
+                    </div>
 
-                <div>
-                    <label class="block text-xs font-medium text-slate-500">Maker Utama</label>
-                    <select name="maker_id"
-                            class="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800">
-                        <option value="">-- Biarkan --</option>
-                        @foreach ($makers as $maker)
-                            <option value="{{ $maker->id }}">{{ $maker->name }}</option>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500">Maker Utama</label>
+                        <select name="maker_id"
+                                class="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800">
+                            <option value="">-- Biarkan --</option>
+                            @foreach ($makers as $maker)
+                                <option value="{{ $maker->id }}">{{ $maker->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    @if (!empty($compositeRecipes))
+                        @foreach ($compositeRecipes as $compParent)
+                            @foreach ($compParent['components'] as $subComp)
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500">
+                                        Part {{ $subComp['part_code'] }} ({{ $compParent['part_code'] }})
+                                    </label>
+                                    <select name="component_makers[{{ $subComp['id'] }}]"
+                                            class="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800">
+                                        <option value="">-- Biarkan --</option>
+                                        @foreach ($makers as $maker)
+                                            <option value="{{ $maker->id }}">{{ $maker->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endforeach
                         @endforeach
-                    </select>
-                </div>
+                    @endif
 
-                @if (!empty($compositeRecipes))
-                    @foreach ($compositeRecipes as $compParent)
-                        @foreach ($compParent['components'] as $subComp)
-                            <div>
-                                <label class="block text-xs font-medium text-slate-500">
-                                    Part {{ $subComp['part_code'] }} ({{ $compParent['part_code'] }})
-                                </label>
-                                <select name="component_makers[{{ $subComp['id'] }}]"
-                                        class="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800">
-                                    <option value="">-- Biarkan --</option>
-                                    @foreach ($makers as $maker)
-                                        <option value="{{ $maker->id }}">{{ $maker->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        @endforeach
-                    @endforeach
-                @endif
-
-                <button type="submit"
-                        class="cursor-pointer rounded-md bg-emerald-600 px-3.5 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-emerald-700">
-                    Isi Maker
-                </button>
-                <button type="button"
-                        @click="selectedIds = []"
-                        class="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
-                    Batal
-                </button>
-            </form>
-        </div>
+                    <button type="submit"
+                            class="cursor-pointer rounded-md bg-emerald-600 px-3.5 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-emerald-700">
+                        Isi Maker
+                    </button>
+                    <button type="button"
+                            @click="selectedIds = []"
+                            class="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+                        Batal
+                    </button>
+                </form>
+            </div>
+        @endif
 
         {{-- Tabel Daftar Part --}}
         <div class="overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -274,13 +289,15 @@
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
                     <thead class="bg-slate-50 text-xs font-medium text-slate-600">
                         <tr>
-                            <th class="w-10 px-3 py-2.5">
-                                <input type="checkbox"
-                                       @change="toggleAll($event.target.checked)"
-                                       :checked="selectedIds.length > 0 && selectedIds.length === pageUnitIds.length"
-                                       aria-label="Pilih semua di halaman ini"
-                                       class="h-4 w-4 rounded border-slate-300 text-slate-900">
-                            </th>
+                            @if ($isAdmin)
+                                <th class="w-10 px-3 py-2.5">
+                                    <input type="checkbox"
+                                           @change="toggleAll($event.target.checked)"
+                                           :checked="selectedIds.length > 0 && selectedIds.length === pageUnitIds.length"
+                                           aria-label="Pilih semua di halaman ini"
+                                           class="h-4 w-4 rounded border-slate-300 text-slate-900">
+                                </th>
+                            @endif
                             <th class="px-3 py-2.5">Part</th>
                             <th class="px-3 py-2.5">Serial Number</th>
                             <th class="px-3 py-2.5">Maker &amp; Penyusun</th>
@@ -301,13 +318,15 @@
                                 };
                             @endphp
                             <tr class="hover:bg-slate-50">
-                                <td class="px-3 py-2.5">
-                                    <input type="checkbox"
-                                           :value="{{ $unit->id }}"
-                                           x-model.number="selectedIds"
-                                           aria-label="Pilih {{ $unit->serial_number }}"
-                                           class="h-4 w-4 rounded border-slate-300 text-slate-900">
-                                </td>
+                                @if ($isAdmin)
+                                    <td class="px-3 py-2.5">
+                                        <input type="checkbox"
+                                               :value="{{ $unit->id }}"
+                                               x-model.number="selectedIds"
+                                               aria-label="Pilih {{ $unit->serial_number }}"
+                                               class="h-4 w-4 rounded border-slate-300 text-slate-900">
+                                    </td>
+                                @endif
                                 <td class="whitespace-nowrap px-3 py-2.5 font-medium text-slate-900">
                                     Part {{ $unit->part?->part_code }}
                                     <span class="block text-xs font-normal text-slate-500">{{ $unit->part?->name }}</span>
@@ -355,7 +374,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-8 text-center text-sm text-slate-500">
+                                <td colspan="{{ $isAdmin ? 7 : 6 }}" class="px-4 py-8 text-center text-sm text-slate-500">
                                     Belum ada data part sesuai filter.
                                 </td>
                             </tr>
@@ -451,156 +470,158 @@
         </div>
     @endif
 
-    {{-- Modal: Tambah Part Baru --}}
-    <div x-show="openModal === 'addPart'"
-         x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-        <div @click.outside="openModal = null" class="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-5">
-            <div class="mb-4 flex items-center justify-between">
-                <h2 class="text-base font-semibold text-slate-900">Tambah Unit Part</h2>
-                <button type="button" @click="openModal = null" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-
-            <form method="POST" action="{{ route('gudang.units.store') }}" class="space-y-3">
-                @csrf
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700">Jenis Part</label>
-                        <select name="part_id"
-                                x-model="newUnitPartId"
-                                required
-                                class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
-                            <option value="">-- Pilih Part --</option>
-                            @foreach ($mainParts as $part)
-                                <option value="{{ $part->id }}">Part {{ $part->part_code }} - {{ $part->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700">Serial Number</label>
-                        <input type="text"
-                               name="serial_number"
-                               required
-                               placeholder="SN unit"
-                               class="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm">
-                    </div>
+    @if ($isAdmin)
+        {{-- Modal: Tambah Part Baru --}}
+        <div x-show="openModal === 'addPart'"
+             x-cloak
+             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+            <div @click.outside="openModal = null" class="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-5">
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 class="text-base font-semibold text-slate-900">Tambah Unit Part</h2>
+                    <button type="button" @click="openModal = null" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    </button>
                 </div>
 
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700">Maker Utama</label>
-                        <select name="maker_id" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
-                            <option value="">-- Belum Ada Maker --</option>
-                            @foreach ($makers as $maker)
-                                <option value="{{ $maker->id }}">{{ $maker->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                <form method="POST" action="{{ route('admin.units.store') }}" class="space-y-3">
+                    @csrf
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700">Jenis Part</label>
+                            <select name="part_id"
+                                    x-model="newUnitPartId"
+                                    required
+                                    class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+                                <option value="">-- Pilih Part --</option>
+                                @foreach ($mainParts as $part)
+                                    <option value="{{ $part->id }}">Part {{ $part->part_code }} - {{ $part->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700">Alokasi Produk</label>
-                        <select name="allocated_product_id" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
-                            <option value="">Gudang</option>
-                            @foreach ($products as $product)
-                                <option value="{{ $product->id }}">{{ $product->code }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <template x-if="selectedComponents.length > 0">
-                    <div class="rounded-md border border-slate-200 bg-slate-50 p-3">
-                        <p class="mb-2 text-xs font-semibold text-slate-700">Maker Komponen Penyusun</p>
-                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            <template x-for="comp in selectedComponents" :key="comp.id">
-                                <div>
-                                    <label class="block text-xs text-slate-600" x-text="'Part ' + comp.part_code + ' - ' + comp.name"></label>
-                                    <select :name="'component_makers[' + comp.id + ']'"
-                                            class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
-                                        <option value="">-- Belum Ada --</option>
-                                        @foreach ($makers as $maker)
-                                            <option value="{{ $maker->id }}">{{ $maker->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </template>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700">Serial Number</label>
+                            <input type="text"
+                                   name="serial_number"
+                                   required
+                                   placeholder="SN unit"
+                                   class="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm">
                         </div>
                     </div>
-                </template>
 
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="openModal = null" class="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
-                        Batal
-                    </button>
-                    <button type="submit" class="cursor-pointer rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800">
-                        Simpan
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700">Maker Utama</label>
+                            <select name="maker_id" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+                                <option value="">-- Belum Ada Maker --</option>
+                                @foreach ($makers as $maker)
+                                    <option value="{{ $maker->id }}">{{ $maker->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
 
-    {{-- Modal: CSV Isi Maker --}}
-    <div x-show="openModal === 'csvMaker'"
-         x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-        <div @click.outside="openModal = null" class="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-5">
-            <div class="mb-4 flex items-center justify-between">
-                <h2 class="text-base font-semibold text-slate-900">CSV Isi Maker</h2>
-                <button type="button" @click="openModal = null" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-
-            <div class="space-y-4">
-                <form method="GET" action="{{ route('gudang.maker-csv.download') }}" class="rounded-md border border-slate-200 bg-slate-50 p-3">
-                    <p class="mb-2 text-xs font-semibold text-slate-700">1. Unduh Unit Belum Ada Maker</p>
-                    <div class="flex items-center gap-2">
-                        <select name="part_code" class="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
-                            <option value="">Semua Part</option>
-                            @foreach ($mainParts as $part)
-                                <option value="{{ $part->part_code }}">Part {{ $part->part_code }}</option>
-                            @endforeach
-                        </select>
-                        <button type="submit" class="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100">
-                            Unduh CSV
-                        </button>
-                    </div>
-                </form>
-
-                <form method="POST" action="{{ route('gudang.maker-csv.upload') }}" enctype="multipart/form-data" class="space-y-3 rounded-md border border-slate-200 p-3">
-                    @csrf
-                    <p class="text-xs font-semibold text-slate-700">2. Upload CSV Maker</p>
-                    <input type="file" name="csv_file" accept=".csv,.txt" required class="block w-full text-sm text-slate-700">
-
-                    <div class="flex flex-wrap gap-4 text-xs text-slate-700">
-                        <label class="inline-flex items-center gap-1.5">
-                            <input type="hidden" name="only_empty_maker" value="0">
-                            <input type="checkbox" name="only_empty_maker" value="1" checked class="rounded border-slate-300">
-                            Hanya isi yang kosong
-                        </label>
-                        <label class="inline-flex items-center gap-1.5">
-                            <input type="hidden" name="auto_create_maker" value="0">
-                            <input type="checkbox" name="auto_create_maker" value="1" class="rounded border-slate-300">
-                            Buat maker baru otomatis
-                        </label>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700">Alokasi Produk</label>
+                            <select name="allocated_product_id" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+                                <option value="">Gudang</option>
+                                @foreach ($products as $product)
+                                    <option value="{{ $product->id }}">{{ $product->code }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
 
-                    <div class="flex justify-end gap-2">
+                    <template x-if="selectedComponents.length > 0">
+                        <div class="rounded-md border border-slate-200 bg-slate-50 p-3">
+                            <p class="mb-2 text-xs font-semibold text-slate-700">Maker Komponen Penyusun</p>
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <template x-for="comp in selectedComponents" :key="comp.id">
+                                    <div>
+                                        <label class="block text-xs text-slate-600" x-text="'Part ' + comp.part_code + ' - ' + comp.name"></label>
+                                        <select :name="'component_makers[' + comp.id + ']'"
+                                                class="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+                                            <option value="">-- Belum Ada --</option>
+                                            @foreach ($makers as $maker)
+                                                <option value="{{ $maker->id }}">{{ $maker->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="openModal = null" class="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
                             Batal
                         </button>
-                        <button type="submit" class="cursor-pointer rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">
-                            Import
+                        <button type="submit" class="cursor-pointer rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800">
+                            Simpan
                         </button>
                     </div>
                 </form>
             </div>
         </div>
-    </div>
+
+        {{-- Modal: CSV Isi Maker --}}
+        <div x-show="openModal === 'csvMaker'"
+             x-cloak
+             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+            <div @click.outside="openModal = null" class="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-5">
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 class="text-base font-semibold text-slate-900">CSV Isi Maker</h2>
+                    <button type="button" @click="openModal = null" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <form method="GET" action="{{ route('admin.maker-csv.download') }}" class="rounded-md border border-slate-200 bg-slate-50 p-3">
+                        <p class="mb-2 text-xs font-semibold text-slate-700">1. Unduh Unit Belum Ada Maker</p>
+                        <div class="flex items-center gap-2">
+                            <select name="part_code" class="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+                                <option value="">Semua Part</option>
+                                @foreach ($mainParts as $part)
+                                    <option value="{{ $part->part_code }}">Part {{ $part->part_code }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100">
+                                Unduh CSV
+                            </button>
+                        </div>
+                    </form>
+
+                    <form method="POST" action="{{ route('admin.maker-csv.upload') }}" enctype="multipart/form-data" class="space-y-3 rounded-md border border-slate-200 p-3">
+                        @csrf
+                        <p class="text-xs font-semibold text-slate-700">2. Upload CSV Maker</p>
+                        <input type="file" name="csv_file" accept=".csv,.txt" required class="block w-full text-sm text-slate-700">
+
+                        <div class="flex flex-wrap gap-4 text-xs text-slate-700">
+                            <label class="inline-flex items-center gap-1.5">
+                                <input type="hidden" name="only_empty_maker" value="0">
+                                <input type="checkbox" name="only_empty_maker" value="1" checked class="rounded border-slate-300">
+                                Hanya isi yang kosong
+                            </label>
+                            <label class="inline-flex items-center gap-1.5">
+                                <input type="hidden" name="auto_create_maker" value="0">
+                                <input type="checkbox" name="auto_create_maker" value="1" class="rounded border-slate-300">
+                                Buat maker baru otomatis
+                            </label>
+                        </div>
+
+                        <div class="flex justify-end gap-2">
+                            <button type="button" @click="openModal = null" class="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+                                Batal
+                            </button>
+                            <button type="submit" class="cursor-pointer rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">
+                                Import
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
 
     {{-- Modal: Detail 1 Set Rakitan --}}
     <div x-show="openModal === 'setDetail'"

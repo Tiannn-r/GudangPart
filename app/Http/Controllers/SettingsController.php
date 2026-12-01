@@ -64,7 +64,7 @@ class SettingsController extends Controller
             'notes' => isset($validated['notes']) ? trim($validated['notes']) ?: null : null,
         ]);
 
-        return redirect()->route('settings.index')->with('success', 'Maker berhasil ditambahkan.');
+        return redirect()->route('admin.settings.index')->with('success', 'Maker berhasil ditambahkan.');
     }
 
     public function updateMaker(Request $request, Maker $maker): RedirectResponse
@@ -79,14 +79,14 @@ class SettingsController extends Controller
             'notes' => isset($validated['notes']) ? trim($validated['notes']) ?: null : null,
         ]);
 
-        return redirect()->route('settings.index')->with('success', 'Maker berhasil diperbarui.');
+        return redirect()->route('admin.settings.index')->with('success', 'Maker berhasil diperbarui.');
     }
 
     public function destroyMaker(Maker $maker): RedirectResponse
     {
         $maker->delete();
 
-        return redirect()->route('settings.index')->with('success', 'Maker dihapus.');
+        return redirect()->route('admin.settings.index')->with('success', 'Maker dihapus.');
     }
 
     public function storePart(Request $request): RedirectResponse
@@ -125,7 +125,7 @@ class SettingsController extends Controller
             }
         });
 
-        return redirect()->route('settings.index')->with('success', 'Part katalog berhasil ditambahkan.');
+        return redirect()->route('admin.settings.index')->with('success', 'Part katalog berhasil ditambahkan.');
     }
 
     public function updatePart(Request $request, Part $part): RedirectResponse
@@ -166,7 +166,7 @@ class SettingsController extends Controller
             }
         });
 
-        return redirect()->route('settings.index')->with('success', 'Part katalog diperbarui.');
+        return redirect()->route('admin.settings.index')->with('success', 'Part katalog diperbarui.');
     }
 
     public function storeProduct(Request $request): RedirectResponse
@@ -181,7 +181,7 @@ class SettingsController extends Controller
             'name' => trim($validated['name']),
         ]);
 
-        return redirect()->route('settings.index')->with('success', 'Produk berhasil ditambahkan.');
+        return redirect()->route('admin.settings.index')->with('success', 'Produk berhasil ditambahkan.');
     }
 
     public function createToken(Request $request, Product $product): RedirectResponse
@@ -193,7 +193,7 @@ class SettingsController extends Controller
         $tokenName = trim((string) ($validated['token_name'] ?? '')) ?: 'sync-client';
         $newToken = $product->createToken($tokenName);
 
-        return redirect()->route('settings.index')
+        return redirect()->route('admin.settings.index')
             ->with('success', "Token API untuk {$product->code} dibuat.")
             ->with('new_token_plain', $newToken->plainTextToken)
             ->with('new_token_product', $product->code);
@@ -203,6 +203,6 @@ class SettingsController extends Controller
     {
         $product->tokens()->where('id', $tokenId)->delete();
 
-        return redirect()->route('settings.index')->with('success', 'Token API dicabut.');
+        return redirect()->route('admin.settings.index')->with('success', 'Token API dicabut.');
     }
 }
