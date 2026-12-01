@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Maker;
 use App\Models\Part;
+use App\Models\PartComposition;
 use App\Models\PartStatusLog;
 use App\Models\PartUnit;
 use App\Models\PartUnitComponent;
@@ -130,6 +131,57 @@ class DummyDataSeeder extends Seeder
             $u = $this->upsertUnit($partId, $sn, null, $p9->id, $status, null, now()->subDays(5)->addMinutes($i * 15));
             if ($partId === $part15->id) {
                 $this->upsertCompositeMakers($u->id, $part9->id, null, $part4->id, null);
+            }
+        }
+
+        // 4. Contoh Part Gabungan dengan > 5 penyusun (7 penyusun) untuk uji tampilan wrap sub-row
+        $rina = Maker::firstOrCreate(['name' => 'Rina'], ['notes' => 'Pembuat Sub-komponen']);
+        $dedi = Maker::firstOrCreate(['name' => 'Dedi'], ['notes' => 'Pembuat Sub-komponen']);
+
+        $part16 = Part::firstOrCreate(
+            ['part_code' => '16'],
+            ['name' => 'Part 16 (Multi)', 'role' => Part::ROLE_MAIN, 'is_composite' => true]
+        );
+        if (!$part16->is_composite) {
+            $part16->update(['is_composite' => true]);
+        }
+
+        $part5 = Part::firstOrCreate(['part_code' => '5'], ['name' => 'Part 5', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
+        $part6 = Part::firstOrCreate(['part_code' => '6'], ['name' => 'Part 6', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
+        $part7 = Part::firstOrCreate(['part_code' => '7'], ['name' => 'Part 7', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
+        $part8 = Part::firstOrCreate(['part_code' => '8'], ['name' => 'Part 8', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
+        $part10 = Part::firstOrCreate(['part_code' => '10'], ['name' => 'Part 10', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
+
+        $sevenComponents = [
+            $part4->id => $heni->id,
+            $part5->id => $budi->id,
+            $part6->id => $rina->id,
+            $part7->id => $dedi->id,
+            $part8->id => $abdul->id,
+            $part9->id => $imel->id,
+            $part10->id => $rina->id,
+        ];
+
+        foreach (array_keys($sevenComponents) as $compPartId) {
+            PartComposition::firstOrCreate([
+                'parent_part_id' => $part16->id,
+                'component_part_id' => $compPartId,
+            ]);
+        }
+
+        $multiSamples = [
+            ['GDG-P16-001', $abdul->id, null, PartUnit::STATUS_TERSEDIA],
+            ['P9-P16-001', $abdul->id, $p9->id, PartUnit::STATUS_DONE],
+            ['S01-P16-001', $budi->id, $s01->id, 'Good'],
+        ];
+
+        foreach ($multiSamples as $idx => [$sn, $mainMakerId, $prodId, $st]) {
+            $u16 = $this->upsertUnit($part16->id, $sn, $mainMakerId, $prodId, $st, null, now()->addMinutes($idx + 1));
+            foreach ($sevenComponents as $compPartId => $compMakerId) {
+                PartUnitComponent::updateOrCreate(
+                    ['part_unit_id' => $u16->id, 'component_part_id' => $compPartId],
+                    ['maker_id' => $compMakerId]
+                );
             }
         }
 
