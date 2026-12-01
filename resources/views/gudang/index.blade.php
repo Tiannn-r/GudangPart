@@ -333,21 +333,30 @@
                                     {{ $unit->serial_number }}
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    @if ($unit->maker)
-                                        <span class="font-medium text-slate-800">{{ $unit->maker->name }}</span>
-                                    @else
-                                        <span class="text-xs text-slate-400">Belum ada maker</span>
-                                    @endif
+                                    @php
+                                        $hasComponents = $unit->part?->is_composite && $unit->components->isNotEmpty();
+                                    @endphp
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        @if ($unit->maker)
+                                            <span class="font-medium text-slate-800">{{ $unit->maker->name }}</span>
+                                        @else
+                                            <span class="text-xs text-slate-400">Belum ada maker</span>
+                                        @endif
 
-                                    @if ($unit->part?->is_composite && $unit->components->isNotEmpty())
-                                        <div class="mt-1 flex flex-wrap gap-1">
-                                            @foreach ($unit->components as $comp)
-                                                <span class="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs text-slate-600">
-                                                    P{{ $comp->componentPart?->part_code }}: {{ $comp->maker?->name ?? '-' }}
-                                                </span>
-                                            @endforeach
-                                        </div>
-                                    @endif
+                                        @if ($hasComponents)
+                                            <button type="button"
+                                                    @click="toggleUnit({{ $unit->id }})"
+                                                    :aria-expanded="!!expandedUnits[{{ $unit->id }}]"
+                                                    class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100">
+                                                <span>{{ $unit->components->count() }} Penyusun</span>
+                                                <svg class="h-3 w-3 text-slate-500 transition-transform duration-150"
+                                                     :class="expandedUnits[{{ $unit->id }}] ? 'rotate-180' : ''"
+                                                     viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                                                </svg>
+                                            </button>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-2.5 text-slate-700">
                                     {{ $unit->allocatedProduct?->code ?? 'Gudang' }}
@@ -370,6 +379,21 @@
                                     @endif
                                 </td>
                             </tr>
+                            @if ($hasComponents)
+                                <tr x-show="!!expandedUnits[{{ $unit->id }}]" x-cloak class="bg-[#F8FAFC]">
+                                    <td colspan="{{ $isAdmin ? 7 : 6 }}" class="border-t border-slate-200 px-4 py-2.5">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="mr-1 text-xs font-medium text-slate-500">Penyusun:</span>
+                                            @foreach ($unit->components as $comp)
+                                                <span class="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-xs">
+                                                    <span class="font-semibold text-slate-800">P{{ $comp->componentPart?->part_code }}:</span>
+                                                    <span class="text-slate-600">{{ $comp->maker?->name ?? '-' }}</span>
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endif
                         @empty
                             <tr>
                                 <td colspan="{{ $isAdmin ? 7 : 6 }}" class="px-4 py-8 text-center text-sm text-slate-500">
@@ -750,10 +774,15 @@
             pageUnitIds: config.pageUnitIds || [],
             preloadedSets: config.preloadedSets || {},
             selectedIds: [],
+            expandedUnits: {},
             openModal: null,
             newUnitPartId: '',
             setLoading: false,
             activeSet: { set_code: '', units: [] },
+
+            toggleUnit(unitId) {
+                this.expandedUnits[unitId] = !this.expandedUnits[unitId];
+            },
 
             get selectedComponents() {
                 if (!this.newUnitPartId || !this.recipes[this.newUnitPartId]) {
