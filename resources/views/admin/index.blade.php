@@ -217,48 +217,44 @@
                         </th>
                         <th class="px-3 py-2.5">Produk &amp; Part</th>
                         <th class="px-3 py-2.5">SN</th>
-                        <th class="px-3 py-2.5">Maker &amp; Penyusun</th>
-                        <th class="px-3 py-2.5">Set &amp; WO</th>
+                        <th class="px-3 py-2.5">Maker</th>
+                        <th class="px-3 py-2.5">Set</th>
+                        <th class="px-3 py-2.5">WO</th>
                         <th class="px-3 py-2.5">Tahap</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 bg-white">
                     @forelse ($units as $unit)
-                        <tr class="hover:bg-slate-50">
-                            <td class="px-3 py-2.5">
+                        @php
+                            $setSeq = null;
+                            if (!empty($unit->set_code)) {
+                                $setSeq = str_contains($unit->set_code, '#')
+                                    ? last(explode('#', $unit->set_code))
+                                    : $unit->set_code;
+                            }
+                        @endphp
+                        <tr class="cursor-pointer hover:bg-slate-50" @click="openUnitDetail({{ $unit->id }})">
+                            <td class="px-3 py-2.5" @click.stop>
                                 <input type="checkbox" :value="{{ $unit->id }}" x-model.number="selectedIds" class="rounded border-slate-300">
                             </td>
                             <td class="whitespace-nowrap px-3 py-2.5 font-medium text-slate-900">
                                 {{ $unit->product?->code }} · Part {{ $unit->part?->code }}
                             </td>
-                            <td class="whitespace-nowrap px-3 py-2.5 font-mono text-slate-800">{{ $unit->sn }}</td>
-                            <td class="px-3 py-2.5">
+                            <td class="whitespace-nowrap px-3 py-2.5 font-mono font-medium text-slate-900 underline decoration-slate-300">
+                                {{ $unit->sn }}
+                            </td>
+                            <td class="whitespace-nowrap px-3 py-2.5">
                                 @if ($unit->maker)
                                     <span class="font-medium text-slate-800">{{ $unit->maker->name }}</span>
                                 @else
                                     <span class="text-slate-400">Belum ada</span>
                                 @endif
-                                @if ($unit->part?->is_composite && $unit->components->isNotEmpty())
-                                    <div class="mt-1 flex flex-wrap gap-1">
-                                        @foreach ($unit->components as $comp)
-                                            <span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600">
-                                                Part {{ $comp->componentPart?->code }}: {{ $comp->maker?->name ?? '-' }}
-                                            </span>
-                                        @endforeach
-                                    </div>
-                                @endif
                             </td>
-                            @php
-                                $setSeq = null;
-                                if (!empty($unit->set_code)) {
-                                    $setSeq = str_contains($unit->set_code, '#')
-                                        ? last(explode('#', $unit->set_code))
-                                        : $unit->set_code;
-                                }
-                            @endphp
-                            <td class="px-3 py-2.5 font-mono text-[11px] text-slate-600">
-                                <div class="font-medium text-slate-800">{{ $unit->wo_number ?? '-' }}</div>
-                                <div class="text-slate-500">Set: {{ $setSeq ?? '-' }}</div>
+                            <td class="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-slate-700">
+                                {{ $setSeq ?? '-' }}
+                            </td>
+                            <td class="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-slate-600">
+                                {{ $unit->wo_number ?? '-' }}
                             </td>
                             <td class="whitespace-nowrap px-3 py-2.5">
                                 @if ($unit->tahap)
@@ -270,7 +266,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-8 text-center text-slate-500">Belum ada data unit.</td>
+                            <td colspan="7" class="px-4 py-8 text-center text-slate-500">Belum ada data unit.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -449,6 +445,100 @@
             </form>
         </div>
     </div>
+
+    {{-- Card Detail SN (sama seperti di halaman utama: center + backdrop blur) --}}
+    <div x-show="unitModalOpen"
+         x-cloak
+         @click.self="unitModalOpen = false"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+        <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 shadow-xl">
+            <div class="mb-4 flex items-start justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500" x-text="unitDetail ? (unitDetail.unit.product_code + ' · Part ' + unitDetail.unit.part_code) : ''"></p>
+                    <h3 class="font-mono text-lg font-semibold text-slate-900" x-text="unitDetail ? unitDetail.unit.sn : 'Memuat...'"></h3>
+                </div>
+                <button type="button" @click="unitModalOpen = false" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup Kartu">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div x-show="unitLoading" class="py-6 text-center text-xs text-slate-500">Memuat detail unit...</div>
+
+            <template x-if="!unitLoading && unitDetail">
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-4">
+                        <div>
+                            <span class="block text-slate-500">Maker</span>
+                            <span class="font-semibold text-slate-900" x-text="unitDetail.unit.maker || 'Belum ada'"></span>
+                        </div>
+                        <div>
+                            <span class="block text-slate-500">Set</span>
+                            <span class="font-mono font-medium text-slate-900" x-text="unitDetail.unit.set_sequence || '-'"></span>
+                        </div>
+                        <div>
+                            <span class="block text-slate-500">WO</span>
+                            <span class="font-mono font-medium text-slate-900" x-text="unitDetail.unit.wo_number || '-'"></span>
+                        </div>
+                        <div>
+                            <span class="block text-slate-500">Tahap</span>
+                            <span class="inline-flex rounded border px-1.5 py-0.5 text-[11px] font-medium"
+                                  :class="unitDetail.unit.tahap_classes"
+                                  x-text="unitDetail.unit.tahap"></span>
+                        </div>
+                    </div>
+
+                    <template x-if="unitDetail.unit.components && unitDetail.unit.components.length > 0">
+                        <div>
+                            <h4 class="mb-2 text-xs font-semibold text-slate-700">Penyusun</h4>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="comp in unitDetail.unit.components" :key="comp.code">
+                                    <span class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs">
+                                        <span class="font-semibold text-slate-800" x-text="'Part ' + comp.code + ':'"></span>
+                                        <span class="text-slate-600" x-text="comp.maker || '-'"></span>
+                                    </span>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="unitDetail.paired_units.length > 0">
+                        <div>
+                            <h4 class="mb-2 text-xs font-semibold text-slate-700">Pasangan Set</h4>
+                            <div class="space-y-1.5">
+                                <template x-for="p in unitDetail.paired_units" :key="p.id">
+                                    <button type="button"
+                                            @click="openUnitDetail(p.id)"
+                                            class="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-3 py-2 text-left text-xs hover:bg-slate-50">
+                                        <div>
+                                            <span class="font-semibold text-slate-900" x-text="'Part ' + p.part_code"></span>
+                                            <span class="ml-1.5 font-mono text-slate-700" x-text="p.sn"></span>
+                                            <span class="ml-2 text-slate-500" x-text="'Maker: ' + (p.maker || '-')"></span>
+                                        </div>
+                                        <span class="rounded border px-1.5 py-0.5 text-[11px] font-medium" :class="p.tahap_classes" x-text="p.tahap"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div>
+                        <h4 class="mb-2 text-xs font-semibold text-slate-700">Riwayat Tahap</h4>
+                        <div class="space-y-1.5 border-l-2 border-slate-200 pl-3 text-xs">
+                            <template x-for="log in unitDetail.timeline" :key="log.id">
+                                <div class="flex flex-wrap items-center justify-between gap-2 py-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="rounded border px-1.5 py-0.5 text-[11px] font-medium" :class="log.tahap_classes" x-text="log.tahap"></span>
+                                        <span class="font-mono text-[11px] text-slate-500" x-text="log.wo_number || ''"></span>
+                                    </div>
+                                    <span class="text-slate-400" x-text="log.occurred_at + ' · ' + log.source"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -459,6 +549,9 @@
             selectedIds: [],
             openModal: null,
             newUnitPartId: '',
+            unitModalOpen: false,
+            unitLoading: false,
+            unitDetail: null,
 
             get selectedComponents() {
                 if (!this.newUnitPartId || !this.recipes[this.newUnitPartId]) return [];
@@ -468,6 +561,22 @@
 
             toggleAll(checked) {
                 this.selectedIds = checked ? [...this.pageUnitIds] : [];
+            },
+
+            async openUnitDetail(unitId) {
+                this.unitModalOpen = true;
+                this.unitLoading = true;
+                this.unitDetail = null;
+                try {
+                    const res = await fetch(`/part-units/${unitId}`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (res.ok) {
+                        this.unitDetail = await res.json();
+                    }
+                } finally {
+                    this.unitLoading = false;
+                }
             }
         };
     }
