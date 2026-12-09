@@ -206,9 +206,27 @@
                 </template>
             </div>
 
-            <button type="button" @click="panelOpen = false" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup Sidebar">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-            </button>
+            <div class="flex items-center gap-2">
+                {{-- Switcher perbandingan Opsi 1 (Ringkas) & Opsi 2 (Popover) --}}
+                <div class="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 text-[11px]">
+                    <button type="button"
+                            @click="makerDisplayMode = 'ringkas'; popoverUnitId = null"
+                            :class="makerDisplayMode === 'ringkas' ? 'bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="cursor-pointer rounded px-2 py-1 transition-colors">
+                        Ringkas
+                    </button>
+                    <button type="button"
+                            @click="makerDisplayMode = 'popover'"
+                            :class="makerDisplayMode === 'popover' ? 'bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="cursor-pointer rounded px-2 py-1 transition-colors">
+                        Popover
+                    </button>
+                </div>
+
+                <button type="button" @click="panelOpen = false" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup Sidebar">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
         </div>
 
         {{-- Filter Internal Panel --}}
@@ -249,56 +267,53 @@
                         <th class="px-2.5 py-2">Tahap</th>
                     </tr>
                 </thead>
-                <template x-for="u in panelUnits" :key="u.id">
-                    <tbody class="divide-y divide-slate-200 border-t border-slate-200">
+                <tbody class="divide-y divide-slate-200">
+                    <template x-for="u in panelUnits" :key="u.id">
                         <tr class="cursor-pointer hover:bg-slate-50" @click="openUnitDetail(u.id)">
-                            <td class="whitespace-nowrap px-2.5 py-2 font-mono font-medium text-slate-900 underline decoration-slate-300" x-text="u.sn"></td>
-                            <td class="px-2.5 py-2">
-                                <div class="flex flex-wrap items-center gap-1.5">
+                            <td class="whitespace-nowrap px-2.5 py-2.5 font-mono font-medium text-slate-900 underline decoration-slate-300" x-text="u.sn"></td>
+                            <td class="px-2.5 py-2.5">
+                                <div class="relative inline-flex items-center gap-1.5"
+                                     @mouseenter="if (makerDisplayMode === 'popover' && u.components && u.components.length > 0) popoverUnitId = u.id"
+                                     @mouseleave="if (popoverUnitId === u.id) popoverUnitId = null">
                                     <span class="font-medium text-slate-800" x-text="u.maker || 'Belum ada'"></span>
-                                    <template x-if="u.components && u.components.length > 0">
+
+                                    {{-- Indikator & Popover untuk Opsi 2 --}}
+                                    <template x-if="makerDisplayMode === 'popover' && u.components && u.components.length > 0">
                                         <button type="button"
-                                                @click.stop="togglePanelUnit(u.id)"
-                                                :aria-expanded="!!expandedPanelUnits[u.id]"
-                                                class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100">
-                                            <span x-text="u.components.length + ' Penyusun'"></span>
-                                            <svg class="h-3 w-3 text-slate-500 transition-transform duration-150"
-                                                 :class="expandedPanelUnits[u.id] ? 'rotate-180' : ''"
-                                                 viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
-                                            </svg>
+                                                @click.stop="popoverUnitId = (popoverUnitId === u.id ? null : u.id)"
+                                                class="inline-flex cursor-pointer items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-100"
+                                                x-text="'+' + u.components.length">
                                         </button>
                                     </template>
+
+                                    <div x-show="makerDisplayMode === 'popover' && popoverUnitId === u.id && u.components && u.components.length > 0"
+                                         x-cloak
+                                         @click.stop
+                                         class="absolute top-full left-0 z-30 mt-1.5 w-52 rounded-md border border-slate-200 bg-white p-2.5 shadow-lg">
+                                        <p class="mb-1.5 border-b border-slate-100 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                            Penyusun
+                                        </p>
+                                        <div class="space-y-1">
+                                            <template x-for="c in u.components" :key="c.code">
+                                                <div class="flex items-center justify-between text-xs">
+                                                    <span class="font-medium text-slate-700" x-text="'Part ' + c.code"></span>
+                                                    <span class="text-slate-600" x-text="c.maker || '-'"></span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
                                 </div>
                             </td>
-                            <td class="whitespace-nowrap px-2.5 py-2 font-mono text-[11px] tabular-nums text-slate-700" x-text="u.set_sequence || '-'"></td>
-                            <td class="whitespace-nowrap px-2.5 py-2 font-mono text-[11px] text-slate-600" x-text="u.wo_number || '-'"></td>
-                            <td class="whitespace-nowrap px-2.5 py-2">
+                            <td class="whitespace-nowrap px-2.5 py-2.5 font-mono text-[11px] tabular-nums text-slate-700" x-text="u.set_sequence || '-'"></td>
+                            <td class="whitespace-nowrap px-2.5 py-2.5 font-mono text-[11px] text-slate-600" x-text="u.wo_number || '-'"></td>
+                            <td class="whitespace-nowrap px-2.5 py-2.5">
                                 <span class="inline-flex rounded border px-1.5 py-0.5 text-[11px] font-medium"
                                       :class="u.tahap_classes"
                                       x-text="u.tahap"></span>
                             </td>
                         </tr>
-                        <tr x-show="u.components && u.components.length > 0 && !!expandedPanelUnits[u.id]"
-                            x-cloak
-                            class="bg-[#F8FAFC]">
-                            <td class="border-t border-slate-200"></td>
-                            <td colspan="4" class="border-t border-slate-200 px-2.5 py-2">
-                                <div class="flex items-start gap-2">
-                                    <span class="shrink-0 pt-0.5 text-[11px] font-medium text-slate-500">Penyusun:</span>
-                                    <div class="grid w-fit grid-cols-2 gap-1 sm:grid-cols-4">
-                                        <template x-for="c in u.components" :key="c.code">
-                                            <span class="inline-flex items-center gap-1 whitespace-nowrap rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px]">
-                                                <span class="font-semibold text-slate-800" x-text="'Part ' + c.code + ':'"></span>
-                                                <span class="text-slate-600" x-text="c.maker || '-'"></span>
-                                            </span>
-                                        </template>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </template>
+                    </template>
+                </tbody>
                 <tbody x-show="panelUnits.length === 0">
                     <tr>
                         <td colspan="5" class="py-6 text-center text-slate-400">Tidak ada unit sesuai filter.</td>
@@ -428,7 +443,8 @@
 <script>
     function directorBoard(config) {
         return {
-            expandedPanelUnits: {},
+            makerDisplayMode: 'ringkas',
+            popoverUnitId: null,
             panelOpen: false,
             panelLoading: false,
             panelPartId: null,
@@ -442,10 +458,6 @@
             unitModalOpen: false,
             unitLoading: false,
             unitDetail: null,
-
-            togglePanelUnit(unitId) {
-                this.expandedPanelUnits[unitId] = !this.expandedPanelUnits[unitId];
-            },
 
             openPartPanel(partId) {
                 this.panelPartId = partId;
