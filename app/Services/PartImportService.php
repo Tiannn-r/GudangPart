@@ -49,7 +49,7 @@ class PartImportService
         $dataRows = [
             $headers,
             array_merge(['M01', '1', 'M01-P1-0001', 'Budi'], $emptyComps, ['Tersedia', '', '', '']),
-            array_merge(['P9', '15', 'M1104801', 'Abdul'], $compExample15, ['Dirakit', '', 'WH/ASSY/000001#01', 'WH/WO/000001']),
+            array_merge(['P9', '15', 'M1104801', 'Abdul'], $compExample15, ['Dirakit', '', 'WH/WO/000001#01', 'WH/WO/000001']),
         ];
 
         $dataWidths = array_merge(
@@ -78,7 +78,7 @@ class PartImportService
 
         $guideRows[] = ['tahap', 'Opsional', 'Default Tersedia. Pilihan: ' . implode(', ', PartTahap::values())];
         $guideRows[] = ['penanda', 'Opsional', 'Kosong (normal) atau: ' . implode(', ', PartPenanda::values())];
-        $guideRows[] = ['set_code', 'Opsional', 'Kode set rakitan (mis. WH/ASSY/000001#01).'];
+        $guideRows[] = ['set_code', 'Opsional', 'Kode set rakitan (mis. WH/WO/000001#01).'];
         $guideRows[] = ['wo_number', 'Opsional', 'Nomor WO produksi (mis. WH/WO/000001).'];
 
         $this->xlsxService->writeXlsx($outputPath, [

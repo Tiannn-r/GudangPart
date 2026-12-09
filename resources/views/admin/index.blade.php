@@ -248,9 +248,17 @@
                                     </div>
                                 @endif
                             </td>
+                            @php
+                                $setSeq = null;
+                                if (!empty($unit->set_code)) {
+                                    $setSeq = str_contains($unit->set_code, '#')
+                                        ? last(explode('#', $unit->set_code))
+                                        : $unit->set_code;
+                                }
+                            @endphp
                             <td class="px-3 py-2.5 font-mono text-[11px] text-slate-600">
-                                <div>{{ $unit->set_code ?? '-' }}</div>
-                                <div class="text-slate-400">{{ $unit->wo_number ?? '' }}</div>
+                                <div class="font-medium text-slate-800">{{ $unit->wo_number ?? '-' }}</div>
+                                <div class="text-slate-500">Set: {{ $setSeq ?? '-' }}</div>
                             </td>
                             <td class="whitespace-nowrap px-3 py-2.5">
                                 @if ($unit->tahap)

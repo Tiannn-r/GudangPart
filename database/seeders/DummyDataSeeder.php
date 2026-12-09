@@ -43,7 +43,7 @@ class DummyDataSeeder extends Seeder
         // Set aktif P9 di berbagai tahap
         $sets = [
             [
-                'set_code' => 'WH/ASSY/000001#01',
+                'set_code' => 'WH/WO/000101#01',
                 'wo' => 'WH/WO/000101',
                 'tahap' => PartTahap::Dikirim,
                 'penanda' => null,
@@ -52,7 +52,7 @@ class DummyDataSeeder extends Seeder
                 'sn1' => 'P1-9001',
             ],
             [
-                'set_code' => 'WH/ASSY/000001#02',
+                'set_code' => 'WH/WO/000101#02',
                 'wo' => 'WH/WO/000101',
                 'tahap' => PartTahap::SiapKirim,
                 'penanda' => null,
@@ -61,7 +61,7 @@ class DummyDataSeeder extends Seeder
                 'sn1' => 'P1-9002',
             ],
             [
-                'set_code' => 'WH/ASSY/000002#01',
+                'set_code' => 'WH/WO/000102#01',
                 'wo' => 'WH/WO/000102',
                 'tahap' => PartTahap::Receipts,
                 'penanda' => null,
@@ -70,7 +70,7 @@ class DummyDataSeeder extends Seeder
                 'sn1' => 'P1-9003',
             ],
             [
-                'set_code' => 'WH/ASSY/000002#02',
+                'set_code' => 'WH/WO/000102#02',
                 'wo' => 'WH/WO/000102',
                 'tahap' => PartTahap::TF2,
                 'penanda' => PartPenanda::Hold,
@@ -79,7 +79,7 @@ class DummyDataSeeder extends Seeder
                 'sn1' => 'P1-9004',
             ],
             [
-                'set_code' => 'WH/ASSY/000003#01',
+                'set_code' => 'WH/WO/000103#01',
                 'wo' => 'WH/WO/000103',
                 'tahap' => PartTahap::Dirakit,
                 'penanda' => null,

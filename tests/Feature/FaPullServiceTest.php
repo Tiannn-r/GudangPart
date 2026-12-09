@@ -147,7 +147,7 @@ class FaPullServiceTest extends TestCase
         $this->assertSame(PartTahap::Dikirim, $u15->tahap);
         $this->assertSame(PartTahap::Dikirim, $u12->tahap);
         $this->assertSame(PartTahap::Dikirim, $u1->tahap);
-        $this->assertSame('WH/ASSY/000001#01', $u15->set_code);
+        $this->assertSame('WH/WO/000901#01', $u15->set_code);
         $this->assertSame('WH/WO/000901', $u15->wo_number);
 
         // Clean-slate sterile check (DUP-DO10 ignored, Dirakit Ulang ignored)

@@ -130,16 +130,17 @@ class P9SnapshotAssembler
                 ? ($traysById[$allocatedTrayId] ?? null)
                 : null;
 
-            $setCode = null;
-            if ($assembly !== null && $tray !== null && !empty($tray->tray_code) && $assembly->set_number !== null) {
-                $setNum = str_pad((string) ((int) $assembly->set_number), 2, '0', STR_PAD_LEFT);
-                $setCode = trim((string) $tray->tray_code) . '#' . $setNum;
-            }
-
             $woNumber = null;
             if (!$isSterile && $allocatedTrayId !== null) {
                 $woNumber = $this->nullIfEmpty($tray?->source_document_mo ?? null)
                     ?? $this->nullIfEmpty($assembly?->assy_doc_number ?? null);
+            }
+
+            $setCode = null;
+            if ($assembly !== null && $assembly->set_number !== null) {
+                $setNum = str_pad((string) ((int) $assembly->set_number), 2, '0', STR_PAD_LEFT);
+                $docPrefix = $woNumber ?? "TRAY-{$allocatedTrayId}";
+                $setCode = "{$docPrefix}#{$setNum}";
             }
 
             $part15Sn = $assembly !== null && !empty($assembly->part15_sn)
