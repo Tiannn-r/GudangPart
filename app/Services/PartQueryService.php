@@ -137,6 +137,35 @@ class PartQueryService
             }
             $extraMakerCount = max(0, count($makerIds) - 2);
 
+            $componentSummary = [];
+            if ($part->is_composite && $part->componentParts->isNotEmpty()) {
+                foreach ($part->componentParts as $comp) {
+                    $compMakerIds = PartUnitComponent::query()
+                        ->where('component_part_id', $comp->id)
+                        ->whereNotNull('maker_id')
+                        ->whereIn('part_unit_id', (clone $unitQuery)->select('id'))
+                        ->select('maker_id', DB::raw('COUNT(*) as cnt'))
+                        ->groupBy('maker_id')
+                        ->orderByDesc('cnt')
+                        ->pluck('maker_id')
+                        ->all();
+
+                    $compMakers = [];
+                    foreach (array_slice($compMakerIds, 0, 2) as $cmId) {
+                        if (isset($makersById[$cmId])) {
+                            $compMakers[] = $makersById[$cmId];
+                        }
+                    }
+
+                    $componentSummary[] = [
+                        'code' => $comp->code,
+                        'name' => $comp->name,
+                        'makers' => $compMakers,
+                        'extra_count' => max(0, count($compMakerIds) - 2),
+                    ];
+                }
+            }
+
             return [
                 'part' => $part,
                 'total_units' => $totalUnits,
@@ -144,6 +173,7 @@ class PartQueryService
                 'tahap_counts' => $tahapCounts,
                 'top_makers' => $topMakers,
                 'extra_maker_count' => $extraMakerCount,
+                'component_summary' => $componentSummary,
             ];
         })->values();
     }

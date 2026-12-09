@@ -91,6 +91,10 @@ class DirectorAndAdminWebTest extends TestCase
             ->assertSee('Read-Only')
             ->assertSee('Part 15')
             ->assertSee('Gabungan')
+            ->assertSee('Part 9:')
+            ->assertSee('Imel')
+            ->assertSee('Part 4:')
+            ->assertSee('Heni')
             ->assertDontSee('Pengaturan')
             ->assertDontSee('Import Maker');
 

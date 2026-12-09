@@ -122,7 +122,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-medium text-slate-500">Penanda:</span>
             @foreach ($flags as $flag)
                 @php
                     $isFlagActive = ($filters['penanda'] ?? '') === $flag->value;
@@ -182,13 +181,31 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-xs text-slate-700">
-                                    @if (!empty($row['top_makers']))
-                                        <span>{{ implode(', ', $row['top_makers']) }}</span>
-                                        @if ($row['extra_maker_count'] > 0)
-                                            <span class="text-slate-400">+{{ $row['extra_maker_count'] }} lainnya</span>
+                                    <div>
+                                        @if (!empty($row['top_makers']))
+                                            <span class="font-medium text-slate-900">{{ implode(', ', $row['top_makers']) }}</span>
+                                            @if ($row['extra_maker_count'] > 0)
+                                                <span class="text-slate-400">+{{ $row['extra_maker_count'] }} lainnya</span>
+                                            @endif
+                                        @else
+                                            <span class="text-slate-400">Belum ada</span>
                                         @endif
-                                    @else
-                                        <span class="text-slate-400">Belum ada</span>
+                                    </div>
+
+                                    @if (!empty($row['component_summary']))
+                                        <div class="mt-1.5 flex flex-wrap gap-1">
+                                            @foreach ($row['component_summary'] as $comp)
+                                                <span class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-700">
+                                                    <span class="font-semibold text-slate-800">Part {{ $comp['code'] }}:</span>
+                                                    <span>
+                                                        {{ !empty($comp['makers']) ? implode(', ', $comp['makers']) : '-' }}
+                                                        @if ($comp['extra_count'] > 0)
+                                                            <span class="text-slate-400">+{{ $comp['extra_count'] }}</span>
+                                                        @endif
+                                                    </span>
+                                                </span>
+                                            @endforeach
+                                        </div>
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-800">
@@ -497,6 +514,20 @@
                                   x-text="unitDetail.unit.tahap"></span>
                         </div>
                     </div>
+
+                    <template x-if="unitDetail.unit.components && unitDetail.unit.components.length > 0">
+                        <div>
+                            <h4 class="mb-2 text-xs font-semibold text-slate-700">Penyusun</h4>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="comp in unitDetail.unit.components" :key="comp.code">
+                                    <span class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs">
+                                        <span class="font-semibold text-slate-800" x-text="'Part ' + comp.code + ':'"></span>
+                                        <span class="text-slate-600" x-text="comp.maker || '-'"></span>
+                                    </span>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
 
                     <template x-if="unitDetail.paired_units.length > 0">
                         <div>
