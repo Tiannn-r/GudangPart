@@ -120,22 +120,6 @@
                 </a>
             @endforeach
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-            @foreach ($flags as $flag)
-                @php
-                    $isFlagActive = ($filters['penanda'] ?? '') === $flag->value;
-                    $toggledFlag = $baseQuery;
-                    $toggledFlag['penanda'] = $isFlagActive ? '' : $flag->value;
-                    $fCount = $kpis['flags'][$flag->value] ?? 0;
-                @endphp
-                <a href="{{ route('gudang.index', array_filter($toggledFlag, fn ($v) => $v !== '')) }}"
-                   class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors {{ $isFlagActive ? 'border-slate-900 bg-slate-900 text-white' : $flag->badgeClasses() . ' hover:opacity-80' }}">
-                    <span>{{ $flag->value }}</span>
-                    <span class="tabular-nums font-semibold">{{ number_format($fCount) }}</span>
-                </a>
-            @endforeach
-        </div>
     </section>
 
     {{-- Tab Daftar Part / Daftar Set --}}
@@ -299,11 +283,6 @@
                                             {{ $primaryUnit->tahap->value }}
                                         </span>
                                     @endif
-                                    @if ($primaryUnit?->penanda)
-                                        <span class="ml-1 inline-flex rounded border px-2 py-0.5 text-xs font-medium {{ $primaryUnit->penanda->badgeClasses() }}">
-                                            {{ $primaryUnit->penanda->value }}
-                                        </span>
-                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -421,11 +400,6 @@
                                     <span class="inline-flex rounded border px-1.5 py-0.5 text-[11px] font-medium"
                                           :class="u.tahap_classes"
                                           x-text="u.tahap"></span>
-                                    <template x-if="u.penanda">
-                                        <span class="ml-1 inline-flex rounded border px-1.5 py-0.5 text-[11px] font-medium"
-                                              :class="u.penanda_classes"
-                                              x-text="u.penanda"></span>
-                                    </template>
                                 </td>
                             </tr>
                         </template>
@@ -541,9 +515,6 @@
                                 <div class="flex flex-wrap items-center justify-between gap-2 py-1">
                                     <div class="flex items-center gap-1.5">
                                         <span class="rounded border px-1.5 py-0.5 text-[11px] font-medium" :class="log.tahap_classes" x-text="log.tahap"></span>
-                                        <template x-if="log.penanda">
-                                            <span class="rounded border px-1.5 py-0.5 text-[11px] font-medium" :class="log.penanda_classes" x-text="log.penanda"></span>
-                                        </template>
                                         <span class="font-mono text-[11px] text-slate-500" x-text="log.wo_number || ''"></span>
                                     </div>
                                     <span class="text-slate-400" x-text="log.occurred_at + ' · ' + log.source"></span>

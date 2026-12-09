@@ -258,11 +258,6 @@
                                         {{ $unit->tahap->value }}
                                     </span>
                                 @endif
-                                @if ($unit->penanda)
-                                    <span class="ml-1 inline-flex rounded border px-1.5 py-0.5 text-[11px] font-medium {{ $unit->penanda->badgeClasses() }}">
-                                        {{ $unit->penanda->value }}
-                                    </span>
-                                @endif
                             </td>
                         </tr>
                     @empty
