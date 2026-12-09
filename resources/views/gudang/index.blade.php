@@ -330,10 +330,12 @@
         </div>
     </div>
 
-    {{-- Card Detail Part / SN (Independen: tidak menutup sidebar & tidak tertutup saat sidebar berinteraksi) --}}
+    {{-- Card Detail Part / SN (Center dengan backdrop blur, tetap independen dari sidebar) --}}
     <div x-show="unitModalOpen"
          x-cloak
-         class="fixed top-16 left-4 z-50 max-h-[85vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-lg border border-slate-300 bg-white p-5 shadow-xl sm:left-8">
+         @click.self="unitModalOpen = false"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+        <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 shadow-xl">
         <div class="mb-4 flex items-start justify-between">
             <div>
                 <p class="text-xs font-medium text-slate-500" x-text="unitDetail ? (unitDetail.unit.product_code + ' · Part ' + unitDetail.unit.part_code) : ''"></p>
@@ -419,6 +421,7 @@
                 </div>
             </div>
         </template>
+        </div>
     </div>
 </div>
 
