@@ -206,27 +206,9 @@
                 </template>
             </div>
 
-            <div class="flex items-center gap-2">
-                {{-- Switcher perbandingan Opsi 1 (Ringkas) & Opsi 2 (Popover) --}}
-                <div class="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 text-[11px]">
-                    <button type="button"
-                            @click="makerDisplayMode = 'ringkas'; popoverUnitId = null"
-                            :class="makerDisplayMode === 'ringkas' ? 'bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="cursor-pointer rounded px-2 py-1 transition-colors">
-                        Ringkas
-                    </button>
-                    <button type="button"
-                            @click="makerDisplayMode = 'popover'"
-                            :class="makerDisplayMode === 'popover' ? 'bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="cursor-pointer rounded px-2 py-1 transition-colors">
-                        Popover
-                    </button>
-                </div>
-
-                <button type="button" @click="panelOpen = false" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup Sidebar">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
+            <button type="button" @click="panelOpen = false" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup Sidebar">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         {{-- Filter Internal Panel --}}
@@ -272,37 +254,7 @@
                         <tr class="cursor-pointer hover:bg-slate-50" @click="openUnitDetail(u.id)">
                             <td class="whitespace-nowrap px-2.5 py-2.5 font-mono font-medium text-slate-900 underline decoration-slate-300" x-text="u.sn"></td>
                             <td class="px-2.5 py-2.5">
-                                <div class="relative inline-flex items-center gap-1.5"
-                                     @mouseenter="if (makerDisplayMode === 'popover' && u.components && u.components.length > 0) popoverUnitId = u.id"
-                                     @mouseleave="if (popoverUnitId === u.id) popoverUnitId = null">
-                                    <span class="font-medium text-slate-800" x-text="u.maker || 'Belum ada'"></span>
-
-                                    {{-- Indikator & Popover untuk Opsi 2 --}}
-                                    <template x-if="makerDisplayMode === 'popover' && u.components && u.components.length > 0">
-                                        <button type="button"
-                                                @click.stop="popoverUnitId = (popoverUnitId === u.id ? null : u.id)"
-                                                class="inline-flex cursor-pointer items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-100"
-                                                x-text="'+' + u.components.length">
-                                        </button>
-                                    </template>
-
-                                    <div x-show="makerDisplayMode === 'popover' && popoverUnitId === u.id && u.components && u.components.length > 0"
-                                         x-cloak
-                                         @click.stop
-                                         class="absolute top-full left-0 z-30 mt-1.5 w-52 rounded-md border border-slate-200 bg-white p-2.5 shadow-lg">
-                                        <p class="mb-1.5 border-b border-slate-100 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                            Penyusun
-                                        </p>
-                                        <div class="space-y-1">
-                                            <template x-for="c in u.components" :key="c.code">
-                                                <div class="flex items-center justify-between text-xs">
-                                                    <span class="font-medium text-slate-700" x-text="'Part ' + c.code"></span>
-                                                    <span class="text-slate-600" x-text="c.maker || '-'"></span>
-                                                </div>
-                                            </template>
-                                        </div>
-                                    </div>
-                                </div>
+                                <span class="font-medium text-slate-800" x-text="u.maker || 'Belum ada'"></span>
                             </td>
                             <td class="whitespace-nowrap px-2.5 py-2.5 font-mono text-[11px] tabular-nums text-slate-700" x-text="u.set_sequence || '-'"></td>
                             <td class="whitespace-nowrap px-2.5 py-2.5 font-mono text-[11px] text-slate-600" x-text="u.wo_number || '-'"></td>
@@ -443,8 +395,6 @@
 <script>
     function directorBoard(config) {
         return {
-            makerDisplayMode: 'ringkas',
-            popoverUnitId: null,
             panelOpen: false,
             panelLoading: false,
             panelPartId: null,
