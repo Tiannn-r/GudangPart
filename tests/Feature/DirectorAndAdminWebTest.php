@@ -84,27 +84,29 @@ class DirectorAndAdminWebTest extends TestCase
             'last_event_at' => now(),
         ]);
 
-        // 1. Read-Only Director Dashboard
+        // 1. Read-Only Director Dashboard (exact columns, no Tipe/Maker/Daftar Set)
         $this->get('/')
             ->assertOk()
             ->assertSee('GUDANG PART')
             ->assertSee('Read-Only')
+            ->assertSee('Produk')
             ->assertSee('Part 15')
-            ->assertSee('Gabungan')
-            ->assertSee('Part 9:')
-            ->assertSee('Imel')
-            ->assertSee('Part 4:')
-            ->assertSee('Heni')
+            ->assertSee('Di tray')
+            ->assertSee('TF 1')
+            ->assertSee('TF 2')
+            ->assertDontSee('Daftar Set')
+            ->assertDontSee('Gabungan')
             ->assertDontSee('Pengaturan')
             ->assertDontSee('Import Maker');
 
         $this->assertTrue(Cache::store('file')->has(PartQueryService::KPI_CACHE_PREFIX . $p9->id));
 
-        // 2. Side Panel 25-row pagination
+        // 2. Side Panel 25-row pagination + Set sequence number
         $this->getJson("/parts/{$part15->id}/units?page=1")
             ->assertOk()
             ->assertJsonPath('pagination.per_page', 25)
             ->assertJsonPath('pagination.total', 28)
+            ->assertJsonPath('units.0.set_sequence', '01')
             ->assertJsonCount(25, 'units');
 
         $this->getJson("/parts/{$part15->id}/units?page=2")
@@ -116,10 +118,10 @@ class DirectorAndAdminWebTest extends TestCase
         $this->getJson("/part-units/{$firstUnit->id}")
             ->assertOk()
             ->assertJsonPath('unit.sn', 'M110-001')
+            ->assertJsonPath('unit.set_sequence', '01')
             ->assertJsonCount(2, 'paired_units');
 
-        // 4. Tab Daftar Set & Export CSV
-        $this->get('/?tab=sets')->assertOk()->assertSee('WH/ASSY/000001#01');
+        // 4. Export CSV
         $csv = $this->get('/export-csv?tahap=Dikirim')->assertOk()->streamedContent();
         $this->assertStringContainsString('M110-001', $csv);
         $this->assertStringNotContainsString('M110-002', $csv);

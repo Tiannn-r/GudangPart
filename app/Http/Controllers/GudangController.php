@@ -134,6 +134,7 @@ class GudangController extends Controller
                 'sn' => $u->sn,
                 'maker' => $u->maker?->name,
                 'set_code' => $u->set_code,
+                'set_sequence' => $this->extractSetSequence($u->set_code),
                 'wo_number' => $u->wo_number,
                 'tahap' => $u->tahap?->value,
                 'tahap_classes' => $u->tahap?->badgeClasses(),
@@ -173,6 +174,7 @@ class GudangController extends Controller
                 'product_code' => $u->product?->code,
                 'maker' => $u->maker?->name,
                 'set_code' => $u->set_code,
+                'set_sequence' => $this->extractSetSequence($u->set_code),
                 'wo_number' => $u->wo_number,
                 'tahap' => $u->tahap?->value,
                 'tahap_classes' => $u->tahap?->badgeClasses(),
@@ -564,5 +566,21 @@ class GudangController extends Controller
         ]);
 
         return back()->with('success', "Anomali SN {$anomaly->sn} ditandai selesai.");
+    }
+
+    private function extractSetSequence(?string $setCode): ?string
+    {
+        if ($setCode === null || trim($setCode) === '') {
+            return null;
+        }
+
+        if (str_contains($setCode, '#')) {
+            $parts = explode('#', $setCode);
+            $seq = trim((string) end($parts));
+
+            return $seq !== '' ? $seq : null;
+        }
+
+        return trim($setCode);
     }
 }
