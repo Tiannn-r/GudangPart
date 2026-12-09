@@ -165,7 +165,7 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-xs text-slate-700">
-                                    <div>
+                                    <div class="flex flex-wrap items-center gap-2">
                                         @if (!empty($row['top_makers']))
                                             <span class="font-medium text-slate-900">{{ implode(', ', $row['top_makers']) }}</span>
                                             @if ($row['extra_maker_count'] > 0)
@@ -174,23 +174,21 @@
                                         @else
                                             <span class="text-slate-400">Belum ada</span>
                                         @endif
-                                    </div>
 
-                                    @if (!empty($row['component_summary']))
-                                        <div class="mt-1.5 flex flex-wrap gap-1">
-                                            @foreach ($row['component_summary'] as $comp)
-                                                <span class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-700">
-                                                    <span class="font-semibold text-slate-800">Part {{ $comp['code'] }}:</span>
-                                                    <span>
-                                                        {{ !empty($comp['makers']) ? implode(', ', $comp['makers']) : '-' }}
-                                                        @if ($comp['extra_count'] > 0)
-                                                            <span class="text-slate-400">+{{ $comp['extra_count'] }}</span>
-                                                        @endif
-                                                    </span>
-                                                </span>
-                                            @endforeach
-                                        </div>
-                                    @endif
+                                        @if (!empty($row['component_summary']))
+                                            <button type="button"
+                                                    @click.stop="togglePart({{ $part->id }})"
+                                                    :aria-expanded="!!expandedParts[{{ $part->id }}]"
+                                                    class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-100">
+                                                <span>{{ count($row['component_summary']) }} Penyusun</span>
+                                                <svg class="h-3 w-3 text-slate-500 transition-transform duration-150"
+                                                     :class="expandedParts[{{ $part->id }}] ? 'rotate-180' : ''"
+                                                     viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                                                </svg>
+                                            </button>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-800">
                                     {{ number_format($row['in_set_count']) }} / {{ number_format($row['total_units']) }}
@@ -219,6 +217,30 @@
                                     </button>
                                 </td>
                             </tr>
+                            @if (!empty($row['component_summary']))
+                                <tr x-show="!!expandedParts[{{ $part->id }}]" x-cloak class="bg-[#F8FAFC]">
+                                    <td class="border-t border-slate-200"></td>
+                                    <td class="border-t border-slate-200"></td>
+                                    <td colspan="4" class="border-t border-slate-200 px-4 py-2.5">
+                                        <div class="flex items-start gap-2">
+                                            <span class="shrink-0 pt-0.5 text-xs font-medium text-slate-500">Penyusun:</span>
+                                            <div class="grid w-fit grid-cols-2 gap-1.5 sm:grid-cols-4">
+                                                @foreach ($row['component_summary'] as $comp)
+                                                    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded border border-slate-200 bg-white px-2 py-0.5 text-xs">
+                                                        <span class="font-semibold text-slate-800">Part {{ $comp['code'] }}:</span>
+                                                        <span class="text-slate-600">
+                                                            {{ !empty($comp['makers']) ? implode(', ', $comp['makers']) : '-' }}
+                                                            @if ($comp['extra_count'] > 0)
+                                                                <span class="text-slate-400">+{{ $comp['extra_count'] }}</span>
+                                                            @endif
+                                                        </span>
+                                                    </span>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endif
                         @empty
                             <tr>
                                 <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-500">
@@ -531,6 +553,7 @@
 <script>
     function directorBoard(config) {
         return {
+            expandedParts: {},
             panelOpen: false,
             panelLoading: false,
             panelPartId: null,
@@ -544,6 +567,10 @@
             unitModalOpen: false,
             unitLoading: false,
             unitDetail: null,
+
+            togglePart(partId) {
+                this.expandedParts[partId] = !this.expandedParts[partId];
+            },
 
             openPartPanel(partId) {
                 this.panelPartId = partId;
