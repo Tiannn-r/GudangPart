@@ -257,7 +257,6 @@
                             <th class="px-3 py-2.5">Part 15, 12, 1 &amp; Maker</th>
                             <th class="px-3 py-2.5">WO</th>
                             <th class="px-3 py-2.5">Tahap</th>
-                            <th class="px-3 py-2.5">Penanda</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 bg-white">
@@ -300,20 +299,16 @@
                                             {{ $primaryUnit->tahap->value }}
                                         </span>
                                     @endif
-                                </td>
-                                <td class="whitespace-nowrap px-3 py-2.5">
                                     @if ($primaryUnit?->penanda)
-                                        <span class="inline-flex rounded border px-2 py-0.5 text-xs font-medium {{ $primaryUnit->penanda->badgeClasses() }}">
+                                        <span class="ml-1 inline-flex rounded border px-2 py-0.5 text-xs font-medium {{ $primaryUnit->penanda->badgeClasses() }}">
                                             {{ $primaryUnit->penanda->value }}
                                         </span>
-                                    @else
-                                        <span class="text-xs text-slate-300">-</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">
+                                <td colspan="4" class="px-4 py-8 text-center text-sm text-slate-500">
                                     Belum ada set aktif.
                                 </td>
                             </tr>
@@ -368,26 +363,18 @@
 
             {{-- Filter Internal Panel --}}
             <div class="grid grid-cols-1 gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3 sm:grid-cols-12">
-                <div class="sm:col-span-5">
+                <div class="sm:col-span-6">
                     <input type="text"
                            x-model="panelSearch"
                            @keydown.enter.prevent="loadPanelPage(1)"
                            placeholder="Cari SN, WO, Maker..."
                            class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
                 </div>
-                <div class="sm:col-span-3">
+                <div class="sm:col-span-4">
                     <select x-model="panelTahap" @change="loadPanelPage(1)" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs">
                         <option value="">Semua Tahap</option>
                         @foreach ($stages as $st)
                             <option value="{{ $st->value }}">{{ $st->value }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="sm:col-span-2">
-                    <select x-model="panelPenanda" @change="loadPanelPage(1)" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs">
-                        <option value="">Penanda</option>
-                        @foreach ($flags as $fl)
-                            <option value="{{ $fl->value }}">{{ $fl->value }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -408,7 +395,7 @@
                             <th class="px-2.5 py-2">SN</th>
                             <th class="px-2.5 py-2">Maker</th>
                             <th class="px-2.5 py-2">Set &amp; WO</th>
-                            <th class="px-2.5 py-2">Tahap &amp; Penanda</th>
+                            <th class="px-2.5 py-2">Tahap</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">

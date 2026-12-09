@@ -116,7 +116,7 @@
     {{-- Filter Admin --}}
     <form method="GET" action="{{ route('admin.index') }}" class="mb-4 rounded-lg border border-slate-200 bg-white p-3">
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-12">
-            <div class="lg:col-span-3">
+            <div class="lg:col-span-4">
                 <input type="text"
                        name="q"
                        value="{{ $filters['q'] }}"
@@ -145,14 +145,6 @@
                     <option value="">Semua Tahap</option>
                     @foreach ($stages as $st)
                         <option value="{{ $st->value }}" @selected($filters['tahap'] === $st->value)>{{ $st->value }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="lg:col-span-1">
-                <select name="penanda" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs">
-                    <option value="">Penanda</option>
-                    @foreach ($flags as $fl)
-                        <option value="{{ $fl->value }}" @selected($filters['penanda'] === $fl->value)>{{ $fl->value }}</option>
                     @endforeach
                 </select>
             </div>
@@ -227,7 +219,7 @@
                         <th class="px-3 py-2.5">SN</th>
                         <th class="px-3 py-2.5">Maker &amp; Penyusun</th>
                         <th class="px-3 py-2.5">Set &amp; WO</th>
-                        <th class="px-3 py-2.5">Tahap &amp; Penanda</th>
+                        <th class="px-3 py-2.5">Tahap</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 bg-white">
