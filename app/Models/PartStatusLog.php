@@ -2,27 +2,32 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Enums\PartPenanda;
+use App\Enums\PartTahap;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PartStatusLog extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
-        'event_uuid',
         'part_unit_id',
-        'old_status',
-        'new_status',
+        'tahap',
+        'penanda',
         'set_code',
-        'changed_at',
+        'wo_number',
+        'occurred_at',
+        'source',
+        'source_state',
+        'event_uuid',
     ];
 
     protected function casts(): array
     {
         return [
-            'changed_at' => 'datetime',
+            'tahap' => PartTahap::class,
+            'penanda' => PartPenanda::class,
+            'occurred_at' => 'datetime',
+            'source_state' => 'array',
         ];
     }
 

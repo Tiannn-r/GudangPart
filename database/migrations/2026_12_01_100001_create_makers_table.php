@@ -11,8 +11,9 @@ return new class extends Migration
         Schema::create('makers', function (Blueprint $table) {
             $table->engine = 'InnoDB';
             $table->id();
-            $table->string('name', 150)->unique();
-            $table->text('notes')->nullable();
+            $table->string('name', 120)->unique();
+            $table->string('notes', 255)->nullable();
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
     }

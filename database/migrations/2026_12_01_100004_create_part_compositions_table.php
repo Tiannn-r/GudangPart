@@ -13,10 +13,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('parent_part_id')->constrained('parts')->cascadeOnDelete();
             $table->foreignId('component_part_id')->constrained('parts')->restrictOnDelete();
+            $table->unsignedInteger('qty_per_unit')->default(1);
             $table->timestamps();
 
-            $table->unique(['parent_part_id', 'component_part_id'], 'uq_part_compositions_parent_component');
-            $table->index('component_part_id', 'idx_part_compositions_component');
+            $table->unique(['parent_part_id', 'component_part_id'], 'uq_part_compositions_pair');
         });
     }
 

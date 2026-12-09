@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PartTahap;
 use App\Models\ApiIdempotencyKey;
 use App\Models\Part;
 use App\Models\PartStatusLog;
@@ -12,8 +13,13 @@ use Illuminate\Support\Str;
 
 class StockAllocationService
 {
+    public function __construct(
+        private readonly PartQueryService $partQuery
+    ) {
+    }
+
     /**
-     * Klaim stok Tersedia (allocated_product_id IS NULL) ke produk pemanggil token Sanctum.
+     * Klaim stok Tersedia (tahap = Tersedia, penanda IS NULL) untuk produk manual_api.
      *
      * @param array<string, mixed> $payload
      * @return array{status: int, body: array<string, mixed>}
@@ -34,7 +40,7 @@ class StockAllocationService
             'serial_numbers' => $serialNumbers,
         ]));
 
-        return DB::transaction(function () use ($product, $idempotencyKey, $mode, $partCode, $qty, $serialNumbers, $requestHash) {
+        $response = DB::transaction(function () use ($product, $idempotencyKey, $mode, $partCode, $qty, $serialNumbers, $requestHash) {
             $existingKey = ApiIdempotencyKey::where('product_id', $product->id)
                 ->where('endpoint', 'stock/allocate')
                 ->where('idempotency_key', $idempotencyKey)
@@ -58,21 +64,25 @@ class StockAllocationService
                 ];
             }
 
-            $part = Part::where('part_code', $partCode)->first();
+            $part = Part::where('product_id', $product->id)
+                ->where('code', $partCode)
+                ->first();
+
             if ($part === null) {
                 return [
                     'status' => 422,
                     'body' => [
                         'ok' => false,
-                        'message' => "Part {$partCode} tidak ditemukan.",
+                        'message' => "Part {$partCode} tidak ditemukan pada produk {$product->code}.",
                     ],
                 ];
             }
 
             if ($mode === 'fifo') {
-                $units = PartUnit::where('part_id', $part->id)
-                    ->where('status', PartUnit::STATUS_TERSEDIA)
-                    ->whereNull('allocated_product_id')
+                $units = PartUnit::where('product_id', $product->id)
+                    ->where('part_id', $part->id)
+                    ->where('tahap', PartTahap::Tersedia->value)
+                    ->whereNull('penanda')
                     ->orderBy('id', 'asc')
                     ->limit($qty)
                     ->lockForUpdate()
@@ -99,117 +109,108 @@ class StockAllocationService
                     ];
                 }
 
-                $unitsBySn = PartUnit::where('part_id', $part->id)
-                    ->whereIn('serial_number', $serialNumbers)
+                $units = PartUnit::where('product_id', $product->id)
+                    ->where('part_id', $part->id)
+                    ->whereIn('sn', $serialNumbers)
                     ->lockForUpdate()
-                    ->get()
-                    ->keyBy('serial_number');
+                    ->get();
 
-                $unavailable = [];
-                $selected = collect();
-
-                foreach ($serialNumbers as $sn) {
-                    $unit = $unitsBySn->get($sn);
-                    if (
-                        $unit === null
-                        || $unit->status !== PartUnit::STATUS_TERSEDIA
-                        || $unit->allocated_product_id !== null
-                    ) {
-                        $unavailable[] = [
-                            'serial_number' => $sn,
-                            'reason' => $unit === null
-                                ? 'NOT_FOUND'
-                                : ($unit->allocated_product_id !== null ? 'ALREADY_ALLOCATED' : "STATUS_{$unit->status}"),
-                        ];
-                        continue;
-                    }
-                    $selected->push($unit);
-                }
-
-                if (!empty($unavailable)) {
+                $foundSns = $units->pluck('sn')->all();
+                $missing = array_values(array_diff($serialNumbers, $foundSns));
+                if (!empty($missing)) {
                     return [
                         'status' => 422,
                         'body' => [
                             'ok' => false,
-                            'message' => 'Sebagian SN tidak tersedia atau sudah dialokasikan.',
-                            'unavailable_serial_numbers' => $unavailable,
+                            'message' => 'Sebagian serial_number tidak ditemukan.',
+                            'missing_serial_numbers' => $missing,
                         ],
                     ];
                 }
 
-                $units = $selected;
+                $unavailable = $units->filter(
+                    fn (PartUnit $u) => $u->tahap !== PartTahap::Tersedia || $u->penanda !== null
+                )->values();
+
+                if ($unavailable->isNotEmpty()) {
+                    return [
+                        'status' => 422,
+                        'body' => [
+                            'ok' => false,
+                            'message' => 'Sebagian serial_number tidak dalam tahap Tersedia.',
+                            'unavailable_serial_numbers' => $unavailable->pluck('sn')->all(),
+                        ],
+                    ];
+                }
             }
 
             $now = now();
-            $unitIds = $units->pluck('id')->all();
+            $allocatedList = [];
 
-            PartUnit::whereIn('id', $unitIds)->update([
-                'allocated_product_id' => $product->id,
-                'last_event_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            $logRows = [];
             foreach ($units as $unit) {
-                $logRows[] = [
-                    'event_uuid' => (string) Str::uuid(),
+                $unit->update([
+                    'tahap' => PartTahap::DiTray,
+                    'last_event_at' => $now,
+                ]);
+
+                PartStatusLog::create([
                     'part_unit_id' => $unit->id,
-                    'old_status' => $unit->status,
-                    'new_status' => $unit->status,
+                    'tahap' => PartTahap::DiTray,
+                    'penanda' => $unit->penanda,
                     'set_code' => $unit->set_code,
-                    'changed_at' => $now,
-                    'created_at' => $now,
-                    'updated_at' => $now,
+                    'wo_number' => $unit->wo_number,
+                    'occurred_at' => $now,
+                    'source' => 'api',
+                    'event_uuid' => (string) Str::uuid(),
+                ]);
+
+                $allocatedList[] = [
+                    'id' => $unit->id,
+                    'sn' => $unit->sn,
+                    'part_code' => $part->code,
+                    'tahap' => PartTahap::DiTray->value,
+                    'maker_id' => $unit->maker_id,
                 ];
             }
 
-            if (!empty($logRows)) {
-                PartStatusLog::insert($logRows);
-            }
-
-            $responseBody = [
-                'ok' => true,
-                'product_code' => $product->code,
-                'part_code' => $part->part_code,
-                'mode' => $mode,
-                'allocated_count' => $units->count(),
-                'units' => $units->map(fn (PartUnit $u) => [
-                    'id' => $u->id,
-                    'serial_number' => $u->serial_number,
-                    'maker_id' => $u->maker_id,
-                    'status' => $u->status,
-                ])->values()->all(),
+            $result = [
+                'status' => 200,
+                'body' => [
+                    'ok' => true,
+                    'product_code' => $product->code,
+                    'allocated_count' => count($allocatedList),
+                    'units' => $allocatedList,
+                ],
             ];
 
             ApiIdempotencyKey::create([
                 'product_id' => $product->id,
-                'idempotency_key' => $idempotencyKey,
                 'endpoint' => 'stock/allocate',
+                'idempotency_key' => $idempotencyKey,
                 'request_hash' => $requestHash,
-                'response_status' => 200,
-                'response_body' => $responseBody,
+                'response_status' => $result['status'],
+                'response_body' => $result['body'],
             ]);
 
-            return [
-                'status' => 200,
-                'body' => $responseBody,
-            ];
+            return $result;
         });
+
+        if ($response['status'] === 200) {
+            $this->partQuery->clearKpiCache();
+        }
+
+        return $response;
     }
 
     /**
-     * @param array<int, mixed> $serialNumbers
+     * @param array<int, mixed> $raw
      * @return array<int, string>
      */
-    private function normalizeSerialNumbers(array $serialNumbers): array
+    private function normalizeSerialNumbers(array $raw): array
     {
-        $cleaned = array_values(array_unique(array_filter(array_map(
-            fn ($sn) => trim((string) $sn),
-            $serialNumbers
-        ), fn ($sn) => $sn !== '')));
-
-        sort($cleaned);
-
-        return $cleaned;
+        return array_values(array_unique(array_filter(array_map(
+            fn ($sn) => strtoupper(trim((string) $sn)),
+            $raw
+        ))));
     }
 }

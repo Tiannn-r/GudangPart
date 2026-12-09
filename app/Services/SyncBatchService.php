@@ -2,19 +2,25 @@
 
 namespace App\Services;
 
+use App\Enums\PartPenanda;
+use App\Enums\PartTahap;
 use App\Models\Part;
 use App\Models\PartStatusLog;
 use App\Models\PartUnit;
 use App\Models\Product;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class SyncBatchService
 {
+    public function __construct(
+        private readonly PartQueryService $partQuery
+    ) {
+    }
+
     /**
-     * Proses maksimal 150 event dari Outbox Final Assy secara idempoten.
+     * Proses maksimal 150 event untuk produk manual_api secara idempoten.
      *
      * @param array<int, array<string, mixed>> $events
      * @return array{
@@ -37,7 +43,9 @@ class SyncBatchService
                 ->flip()
                 ->all();
 
-        $partIdsByCode = Part::pluck('id', 'part_code')->all();
+        $partIdsByCode = Part::where('product_id', $product->id)
+            ->pluck('id', 'code')
+            ->all();
 
         $processedUuids = [];
         $duplicateUuids = [];
@@ -63,81 +71,90 @@ class SyncBatchService
             try {
                 DB::transaction(function () use ($product, $uuid, $event, $partIdsByCode) {
                     $partCode = trim((string) ($event['part_code'] ?? ''));
-                    $serialNumber = trim((string) ($event['serial_number'] ?? ''));
-                    $newStatus = trim((string) ($event['status'] ?? ''));
-                    $setCode = $this->normalizeSetCode($event['set_code'] ?? null);
+                    $sn = strtoupper(trim((string) ($event['sn'] ?? $event['serial_number'] ?? '')));
+                    $rawTahap = trim((string) ($event['tahap'] ?? $event['status'] ?? ''));
+                    $rawPenanda = trim((string) ($event['penanda'] ?? ''));
+                    $setCode = $this->normalizeNullable($event['set_code'] ?? null);
+                    $woNumber = $this->normalizeNullable($event['wo_number'] ?? null);
                     $occurredAtRaw = (string) ($event['occurred_at'] ?? '');
 
-                    if ($partCode === '' || $serialNumber === '' || $newStatus === '' || $occurredAtRaw === '') {
-                        throw new InvalidArgumentException('Field part_code, serial_number, status, dan occurred_at wajib diisi.');
+                    if ($partCode === '' || $sn === '' || $rawTahap === '' || $occurredAtRaw === '') {
+                        throw new InvalidArgumentException('Field part_code, sn/serial_number, tahap, dan occurred_at wajib diisi.');
                     }
 
                     if (!isset($partIdsByCode[$partCode])) {
-                        throw new InvalidArgumentException("Part dengan part_code '{$partCode}' tidak ditemukan.");
+                        throw new InvalidArgumentException("Part '{$partCode}' tidak ditemukan pada produk {$product->code}.");
+                    }
+
+                    $tahap = PartTahap::tryFrom($rawTahap);
+                    if ($tahap === null) {
+                        throw new InvalidArgumentException("Tahap '{$rawTahap}' tidak valid.");
+                    }
+
+                    $penanda = null;
+                    if ($rawPenanda !== '') {
+                        $penanda = PartPenanda::tryFrom($rawPenanda);
+                        if ($penanda === null) {
+                            throw new InvalidArgumentException("Penanda '{$rawPenanda}' tidak valid.");
+                        }
                     }
 
                     $partId = (int) $partIdsByCode[$partCode];
                     $occurredAt = Carbon::parse($occurredAtRaw);
 
-                    $unit = PartUnit::where('part_id', $partId)
-                        ->where('serial_number', $serialNumber)
+                    $unit = PartUnit::where('product_id', $product->id)
+                        ->where('part_id', $partId)
+                        ->where('sn', $sn)
                         ->lockForUpdate()
                         ->first();
 
                     if ($unit === null) {
                         $unit = PartUnit::create([
+                            'product_id' => $product->id,
                             'part_id' => $partId,
-                            'serial_number' => $serialNumber,
+                            'sn' => $sn,
                             'maker_id' => null,
-                            'allocated_product_id' => $product->id,
-                            'status' => $newStatus,
                             'set_code' => $setCode,
+                            'wo_number' => $woNumber,
+                            'tahap' => $tahap,
+                            'penanda' => $penanda,
                             'last_event_at' => $occurredAt,
                         ]);
-
-                        $oldStatus = null;
-                        $loggedStatus = $newStatus;
-                        $loggedSetCode = $setCode;
-                    } else {
-                        $oldStatus = $unit->status;
-                        $isFresh = $unit->last_event_at === null
-                            || $occurredAt->greaterThanOrEqualTo($unit->last_event_at);
-
-                        if ($isFresh) {
-                            $unit->status = $newStatus;
-                            $unit->set_code = $setCode;
-                            if ($unit->allocated_product_id === null) {
-                                $unit->allocated_product_id = $product->id;
-                            }
-                            $unit->last_event_at = $occurredAt;
-                            $unit->save();
-
-                            $loggedStatus = $newStatus;
-                            $loggedSetCode = $setCode;
-                        } else {
-                            $loggedStatus = $unit->status;
-                            $loggedSetCode = $unit->set_code;
-                        }
+                    } elseif ($unit->last_event_at === null || $occurredAt->greaterThanOrEqualTo($unit->last_event_at)) {
+                        $unit->update([
+                            'tahap' => $tahap,
+                            'penanda' => $penanda,
+                            'set_code' => $setCode,
+                            'wo_number' => $woNumber,
+                            'last_event_at' => $occurredAt,
+                        ]);
                     }
 
                     PartStatusLog::create([
-                        'event_uuid' => $uuid,
                         'part_unit_id' => $unit->id,
-                        'old_status' => $oldStatus,
-                        'new_status' => $loggedStatus,
-                        'set_code' => $loggedSetCode,
-                        'changed_at' => $occurredAt,
+                        'tahap' => $tahap,
+                        'penanda' => $penanda,
+                        'set_code' => $setCode,
+                        'wo_number' => $woNumber,
+                        'occurred_at' => $occurredAt,
+                        'source' => 'api',
+                        'source_state' => $event,
+                        'event_uuid' => $uuid,
                     ]);
                 });
 
-                $processedUuids[] = $uuid;
                 $seenInBatch[$uuid] = true;
+                $processedUuids[] = $uuid;
             } catch (\Throwable $e) {
                 $failed[] = [
                     'event_uuid' => $uuid,
-                    'error' => Str::limit($e->getMessage(), 255, '...'),
+                    'error' => $e->getMessage(),
                 ];
             }
+        }
+
+        if (!empty($processedUuids)) {
+            $this->partQuery->clearKpiCache();
         }
 
         return [
@@ -147,13 +164,13 @@ class SyncBatchService
         ];
     }
 
-    private function normalizeSetCode(mixed $value): ?string
+    private function normalizeNullable(mixed $value): ?string
     {
         if ($value === null) {
             return null;
         }
         $trimmed = trim((string) $value);
 
-        return ($trimmed === '' || $trimmed === '-') ? null : $trimmed;
+        return $trimmed === '' ? null : $trimmed;
     }
 }

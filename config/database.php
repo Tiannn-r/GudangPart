@@ -84,6 +84,25 @@ return [
             ]) : [],
         ],
 
+        'fa_p9' => [
+            'driver' => 'mysql',
+            'host' => env('FA_P9_DB_HOST', '127.0.0.1'),
+            'port' => env('FA_P9_DB_PORT', '3306'),
+            'database' => env('FA_P9_DB_DATABASE', 'wwwnangg_finalassy'),
+            'username' => env('FA_P9_DB_USERNAME', 'wwwnangg_gp_ro'),
+            'password' => env('FA_P9_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => false,
+            'engine' => 'InnoDB',
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                \PDO::ATTR_TIMEOUT => (int) env('FA_PULL_QUERY_TIMEOUT', 5),
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

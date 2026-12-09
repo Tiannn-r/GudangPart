@@ -11,20 +11,27 @@ return new class extends Migration
         Schema::create('part_units', function (Blueprint $table) {
             $table->engine = 'InnoDB';
             $table->id();
+            $table->foreignId('product_id')->constrained('products')->restrictOnDelete();
             $table->foreignId('part_id')->constrained('parts')->restrictOnDelete();
-            $table->string('serial_number', 100);
+            $table->string('sn', 100);
             $table->foreignId('maker_id')->nullable()->constrained('makers')->nullOnDelete();
-            $table->foreignId('allocated_product_id')->nullable()->constrained('products')->nullOnDelete();
-            $table->string('status', 30)->default('Tersedia');
             $table->string('set_code', 100)->nullable();
+            $table->string('wo_number', 100)->nullable();
+            $table->string('tahap', 30)->default('Tersedia');
+            $table->string('penanda', 20)->nullable();
+            $table->unsignedBigInteger('fa_master_id')->nullable();
             $table->timestamp('last_event_at')->nullable();
             $table->timestamps();
 
-            $table->unique(['part_id', 'serial_number'], 'uq_part_units_part_sn');
-            $table->index('serial_number', 'idx_part_units_sn');
-            $table->index('set_code', 'idx_part_units_set_code');
-            $table->index(['maker_id', 'status', 'allocated_product_id'], 'idx_part_units_maker_status_prod');
-            $table->index(['allocated_product_id', 'part_id', 'status'], 'idx_part_units_prod_part_status');
+            $table->unique(['product_id', 'part_id', 'sn'], 'uq_part_units_prod_part_sn');
+            $table->index(['product_id', 'tahap'], 'idx_part_units_prod_tahap');
+            $table->index(['product_id', 'penanda'], 'idx_part_units_prod_penanda');
+            $table->index(['product_id', 'part_id', 'tahap'], 'idx_part_units_prod_part_tahap');
+            $table->index(['product_id', 'set_code'], 'idx_part_units_prod_set_code');
+            $table->index('wo_number', 'idx_part_units_wo');
+            $table->index('maker_id', 'idx_part_units_maker');
+            $table->index('fa_master_id', 'idx_part_units_fa_master');
+            $table->index('sn', 'idx_part_units_sn');
         });
     }
 

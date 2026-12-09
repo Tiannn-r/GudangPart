@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProductSyncMode;
 use App\Models\Maker;
 use App\Models\Part;
 use App\Models\PartComposition;
 use App\Models\Product;
-use App\Services\PartQueryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,11 +15,6 @@ use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
-    public function __construct(
-        private readonly PartQueryService $partQuery
-    ) {
-    }
-
     public function index(): View
     {
         $makers = Maker::query()
@@ -27,50 +22,54 @@ class SettingsController extends Controller
             ->orderBy('name')
             ->get();
 
-        $parts = Part::query()
-            ->with('componentParts:id,part_code,name')
-            ->orderBy('role')
-            ->orderBy('part_code')
-            ->get();
-
-        $componentOptions = Part::query()
-            ->orderBy('role')
-            ->orderBy('part_code')
-            ->get(['id', 'part_code', 'name', 'role']);
-
         $products = Product::query()
             ->with(['tokens' => fn ($q) => $q->latest()])
             ->withCount('partUnits')
-            ->orderBy('code')
+            ->orderByRaw("CASE WHEN code = 'P9' THEN 0 ELSE 1 END, code")
             ->get();
+
+        $parts = Part::query()
+            ->with(['product:id,code', 'componentParts:id,code,name'])
+            ->orderBy('product_id')
+            ->orderBy('role')
+            ->orderByRaw('CAST(code AS UNSIGNED), code')
+            ->get();
+
+        $componentOptions = Part::query()
+            ->with('product:id,code')
+            ->orderBy('product_id')
+            ->orderByRaw('CAST(code AS UNSIGNED), code')
+            ->get(['id', 'product_id', 'code', 'name', 'role']);
 
         return view('gudang.settings', [
             'makers' => $makers,
             'parts' => $parts,
             'componentOptions' => $componentOptions,
             'products' => $products,
+            'syncModes' => ProductSyncMode::cases(),
         ]);
     }
 
     public function storeMaker(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:makers,name'],
+            'name' => ['required', 'string', 'max:120', 'unique:makers,name'],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
         Maker::create([
             'name' => trim($validated['name']),
             'notes' => isset($validated['notes']) ? trim($validated['notes']) ?: null : null,
+            'is_active' => true,
         ]);
 
-        return redirect()->route('admin.settings.index')->with('success', 'Maker berhasil ditambahkan.');
+        return redirect()->route('admin.settings.index')->with('success', 'Maker ditambahkan.');
     }
 
     public function updateMaker(Request $request, Maker $maker): RedirectResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('makers', 'name')->ignore($maker->id)],
+            'name' => ['required', 'string', 'max:120', Rule::unique('makers', 'name')->ignore($maker->id)],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -79,7 +78,7 @@ class SettingsController extends Controller
             'notes' => isset($validated['notes']) ? trim($validated['notes']) ?: null : null,
         ]);
 
-        return redirect()->route('admin.settings.index')->with('success', 'Maker berhasil diperbarui.');
+        return redirect()->route('admin.settings.index')->with('success', 'Maker diperbarui.');
     }
 
     public function destroyMaker(Maker $maker): RedirectResponse
@@ -91,8 +90,16 @@ class SettingsController extends Controller
 
     public function storePart(Request $request): RedirectResponse
     {
+        $productId = (int) $request->input('product_id');
+
         $validated = $request->validate([
-            'part_code' => ['required', 'string', 'max:50', 'unique:parts,part_code'],
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'code' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('parts', 'code')->where(fn ($q) => $q->where('product_id', $productId)),
+            ],
             'name' => ['required', 'string', 'max:120'],
             'role' => ['required', Rule::in([Part::ROLE_MAIN, Part::ROLE_COMPONENT])],
             'is_composite' => ['nullable', 'boolean'],
@@ -104,7 +111,8 @@ class SettingsController extends Controller
 
         DB::transaction(function () use ($validated, $isComposite) {
             $part = Part::create([
-                'part_code' => trim($validated['part_code']),
+                'product_id' => (int) $validated['product_id'],
+                'code' => trim($validated['code']),
                 'name' => trim($validated['name']),
                 'role' => $validated['role'],
                 'is_composite' => $isComposite,
@@ -120,18 +128,26 @@ class SettingsController extends Controller
                     PartComposition::create([
                         'parent_part_id' => $part->id,
                         'component_part_id' => $compId,
+                        'qty_per_unit' => 1,
                     ]);
                 }
             }
         });
 
-        return redirect()->route('admin.settings.index')->with('success', 'Part katalog berhasil ditambahkan.');
+        return redirect()->route('admin.settings.index')->with('success', 'Part katalog ditambahkan.');
     }
 
     public function updatePart(Request $request, Part $part): RedirectResponse
     {
         $validated = $request->validate([
-            'part_code' => ['required', 'string', 'max:50', Rule::unique('parts', 'part_code')->ignore($part->id)],
+            'code' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('parts', 'code')
+                    ->where(fn ($q) => $q->where('product_id', $part->product_id))
+                    ->ignore($part->id),
+            ],
             'name' => ['required', 'string', 'max:120'],
             'role' => ['required', Rule::in([Part::ROLE_MAIN, Part::ROLE_COMPONENT])],
             'is_composite' => ['nullable', 'boolean'],
@@ -143,7 +159,7 @@ class SettingsController extends Controller
 
         DB::transaction(function () use ($part, $validated, $isComposite) {
             $part->update([
-                'part_code' => trim($validated['part_code']),
+                'code' => trim($validated['code']),
                 'name' => trim($validated['name']),
                 'role' => $validated['role'],
                 'is_composite' => $isComposite,
@@ -161,6 +177,7 @@ class SettingsController extends Controller
                     PartComposition::create([
                         'parent_part_id' => $part->id,
                         'component_part_id' => $compId,
+                        'qty_per_unit' => 1,
                     ]);
                 }
             }
@@ -174,14 +191,19 @@ class SettingsController extends Controller
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:30', 'unique:products,code'],
             'name' => ['required', 'string', 'max:120'],
+            'sync_mode' => ['required', Rule::in(['fa_pull', 'manual_api'])],
+            'fa_connection' => ['nullable', 'string', 'max:50'],
         ]);
 
         Product::create([
             'code' => strtoupper(trim($validated['code'])),
             'name' => trim($validated['name']),
+            'sync_mode' => $validated['sync_mode'],
+            'fa_connection' => trim((string) ($validated['fa_connection'] ?? '')) ?: null,
+            'is_active' => true,
         ]);
 
-        return redirect()->route('admin.settings.index')->with('success', 'Produk berhasil ditambahkan.');
+        return redirect()->route('admin.settings.index')->with('success', 'Produk ditambahkan.');
     }
 
     public function createToken(Request $request, Product $product): RedirectResponse
@@ -194,7 +216,7 @@ class SettingsController extends Controller
         $newToken = $product->createToken($tokenName);
 
         return redirect()->route('admin.settings.index')
-            ->with('success', "Token API untuk {$product->code} dibuat.")
+            ->with('success', "Token API {$product->code} dibuat.")
             ->with('new_token_plain', $newToken->plainTextToken)
             ->with('new_token_product', $product->code);
     }

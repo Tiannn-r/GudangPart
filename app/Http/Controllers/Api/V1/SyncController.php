@@ -20,13 +20,20 @@ class SyncController extends Controller
      */
     public function syncBatch(Request $request): JsonResponse
     {
+        /** @var Product $product */
+        $product = $request->user();
+
+        if ($product->isFaPull()) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Produk {$product->code} menggunakan mode fa_pull dan menolak sinkronisasi push.",
+            ], 409);
+        }
+
         $validated = $request->validate([
             'events' => ['required', 'array', 'min:1', 'max:150'],
             'events.*' => ['required', 'array'],
         ]);
-
-        /** @var Product $product */
-        $product = $request->user();
 
         $result = $this->syncBatchService->syncBatch($product, $validated['events']);
 

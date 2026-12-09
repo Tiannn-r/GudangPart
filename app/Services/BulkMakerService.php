@@ -13,15 +13,16 @@ class BulkMakerService
     private const CHUNK_SIZE = 500;
 
     public function __construct(
-        private readonly CsvStreamReader $csvReader
+        private readonly CsvStreamReader $csvReader,
+        private readonly SimpleXlsxService $xlsxService
     ) {
     }
 
     /**
-     * Isi maker massal untuk unit yang dipilih di tabel UI (termasuk sub-komponen jika ada).
+     * Isi maker massal dari tabel Admin UI (termasuk sub-komponen jika part gabungan).
      *
      * @param array<int, int|string> $unitIds
-     * @param array<int|string, int|string|null> $componentMakerIds [component_part_id => maker_id]
+     * @param array<int|string, int|string|null> $componentMakerIds
      */
     public function assignBulkFromUi(array $unitIds, ?int $makerId, array $componentMakerIds = []): int
     {
@@ -90,50 +91,73 @@ class BulkMakerService
     }
 
     /**
-     * Stream daftar part tanpa maker (maker_id IS NULL) ke CSV hemat RAM.
+     * Export Excel (.xlsx) daftar unit yang belum memiliki maker (maker_id IS NULL).
+     * Kolom standar: Produk, Jenis Part, SN, Set Code, Tahap, Nama Maker + kolom Maker Penyusun dinamis.
      */
-    public function writeMissingMakerCsv($outputStream, ?string $partCode = null): void
+    public function exportMissingMakersXlsx(string $outputPath, ?int $productId = null, ?string $partCode = null): void
     {
         DB::disableQueryLog();
 
-        fwrite($outputStream, "\xEF\xBB\xBF");
+        $componentParts = Part::query()
+            ->where('role', Part::ROLE_COMPONENT)
+            ->when($productId !== null, fn ($q) => $q->where('product_id', $productId))
+            ->orderByRaw('CAST(code AS UNSIGNED), code')
+            ->get(['id', 'code', 'name'])
+            ->unique('code')
+            ->values();
 
-        $components = Part::where('role', Part::ROLE_COMPONENT)
-            ->orderBy('part_code')
-            ->get(['id', 'part_code']);
-
-        $headers = ['part_code', 'serial_number', 'status', 'set_code', 'maker_name'];
-        foreach ($components as $comp) {
-            $headers[] = "comp_{$comp->part_code}_maker";
+        $headers = ['Produk', 'Jenis Part', 'SN', 'Set Code', 'Tahap', 'Nama Maker'];
+        foreach ($componentParts as $comp) {
+            $headers[] = "Maker Penyusun Part {$comp->code}";
         }
-        fputcsv($outputStream, $headers);
+
+        $rows = [$headers];
 
         $query = PartUnit::query()
-            ->with('part:id,part_code')
+            ->with(['product:id,code', 'part:id,code'])
             ->whereNull('maker_id');
+
+        if ($productId !== null) {
+            $query->where('product_id', $productId);
+        }
 
         if ($partCode !== null && trim($partCode) !== '') {
             $cleanCode = trim($partCode);
-            $query->whereHas('part', fn ($q) => $q->where('part_code', $cleanCode));
+            $query->whereHas('part', fn ($q) => $q->where('code', $cleanCode));
         }
 
         foreach ($query->orderBy('id')->cursor() as $unit) {
             $row = [
-                $unit->part?->part_code,
-                $unit->serial_number,
-                $unit->status,
-                $unit->set_code,
+                $unit->product?->code ?? '',
+                $unit->part?->code ?? '',
+                $unit->sn,
+                $unit->set_code ?? '',
+                $unit->tahap?->value ?? '',
                 '',
             ];
-            foreach ($components as $comp) {
+            foreach ($componentParts as $comp) {
                 $row[] = '';
             }
-            fputcsv($outputStream, $row);
+            $rows[] = $row;
         }
+
+        $widths = array_merge(
+            [12, 14, 22, 22, 14, 20],
+            array_fill(0, $componentParts->count(), 24)
+        );
+
+        $this->xlsxService->writeXlsx($outputPath, [
+            [
+                'name' => 'Belum_Ada_Maker',
+                'rows' => $rows,
+                'widths' => $widths,
+            ],
+        ]);
     }
 
     /**
-     * Upload CSV isi maker secara chunked (500 baris per transaksi).
+     * Import Maker & Penyusun dari .xlsx atau .csv (chunk 500 baris).
+     * Default: hanya mengisi maker yang kosong; tidak menimpa maker yang sudah ada.
      *
      * @return array{
      *     processed_rows: int,
@@ -143,12 +167,29 @@ class BulkMakerService
      *     errors: array<int, string>
      * }
      */
-    public function importMakerCsv(string $filePath, bool $onlyEmptyMaker = true, bool $autoCreateMaker = false): array
-    {
+    public function importMakerFile(
+        string $filePath,
+        string $extension,
+        bool $onlyEmptyMaker = true,
+        bool $autoCreateMaker = true
+    ): array {
         DB::disableQueryLog();
 
         $makersByName = $this->buildMakerLookup();
-        $partsByCode = Part::with('componentParts:id,part_code')->get()->keyBy('part_code');
+        $parts = Part::with(['product:id,code', 'componentParts:id,code'])->get();
+        $partsByKey = [];
+        foreach ($parts as $p) {
+            $pCode = strtoupper((string) ($p->product?->code ?? ''));
+            $partsByKey["{$pCode}|{$p->code}"] = $p;
+            if (!isset($partsByKey["*|{$p->code}"])) {
+                $partsByKey["*|{$p->code}"] = $p;
+            }
+        }
+
+        $ext = strtolower(trim($extension));
+        $chunks = $ext === 'xlsx'
+            ? $this->xlsxService->readChunks($filePath, self::CHUNK_SIZE)
+            : $this->csvReader->readChunks($filePath, self::CHUNK_SIZE);
 
         $processed = 0;
         $updatedUnits = 0;
@@ -156,30 +197,24 @@ class BulkMakerService
         $skipped = 0;
         $errors = [];
 
-        foreach ($this->csvReader->readChunks($filePath, self::CHUNK_SIZE) as $chunk) {
-            $lookupPartIds = [];
+        foreach ($chunks as $chunk) {
             $lookupSns = [];
-
             foreach ($chunk as $item) {
                 $r = $item['data'];
-                $partCode = trim((string) ($r['part_code'] ?? $r['part_type'] ?? ''));
-                $sn = trim((string) ($r['serial_number'] ?? $r['sn'] ?? ''));
-                $part = $partsByCode->get($partCode);
-
-                if ($part && $sn !== '') {
-                    $lookupPartIds[$part->id] = $part->id;
+                $sn = strtoupper(trim((string) ($r['sn'] ?? $r['serial_number'] ?? '')));
+                if ($sn !== '') {
                     $lookupSns[$sn] = $sn;
                 }
             }
 
             $unitsMap = [];
-            if (!empty($lookupPartIds) && !empty($lookupSns)) {
-                $fetched = PartUnit::whereIn('part_id', array_values($lookupPartIds))
-                    ->whereIn('serial_number', array_values($lookupSns))
+            if (!empty($lookupSns)) {
+                $fetched = PartUnit::with('part:id,code,is_composite')
+                    ->whereIn('sn', array_values($lookupSns))
                     ->get();
 
                 foreach ($fetched as $u) {
-                    $unitsMap["{$u->part_id}|{$u->serial_number}"] = $u;
+                    $unitsMap["{$u->part_id}|{$u->sn}"] = $u;
                 }
             }
 
@@ -188,7 +223,7 @@ class BulkMakerService
 
             DB::transaction(function () use (
                 $chunk,
-                $partsByCode,
+                $partsByKey,
                 &$makersByName,
                 $unitsMap,
                 $onlyEmptyMaker,
@@ -201,86 +236,90 @@ class BulkMakerService
                 &$componentUpserts
             ) {
                 foreach ($chunk as $item) {
+                    $processed++;
                     $line = $item['line'];
                     $r = $item['data'];
-                    $processed++;
 
-                    $partCode = trim((string) ($r['part_code'] ?? $r['part_type'] ?? ''));
-                    $sn = trim((string) ($r['serial_number'] ?? $r['sn'] ?? ''));
+                    $productCode = strtoupper(trim((string) ($r['produk'] ?? $r['product_code'] ?? '')));
+                    $partCode = trim((string) ($r['jenis_part'] ?? $r['part_code'] ?? $r['part_type'] ?? ''));
+                    $sn = strtoupper(trim((string) ($r['sn'] ?? $r['serial_number'] ?? '')));
+                    $makerName = trim((string) ($r['nama_maker'] ?? $r['maker_name'] ?? $r['maker'] ?? ''));
 
                     if ($partCode === '' || $sn === '') {
                         $skipped++;
-                        $this->pushError($errors, "Baris {$line}: part_code atau serial_number kosong.");
+                        $errors[] = "Baris {$line}: Jenis Part dan SN wajib diisi.";
                         continue;
                     }
 
-                    $part = $partsByCode->get($partCode);
+                    $part = ($productCode !== '' ? ($partsByKey["{$productCode}|{$partCode}"] ?? null) : null)
+                        ?? ($partsByKey["*|{$partCode}"] ?? null);
+
                     if (!$part) {
                         $skipped++;
-                        $this->pushError($errors, "Baris {$line}: part_code '{$partCode}' tidak ditemukan.");
+                        $errors[] = "Baris {$line}: Jenis Part '{$partCode}' tidak dikenal.";
                         continue;
                     }
 
-                    /** @var PartUnit|null $unit */
                     $unit = $unitsMap["{$part->id}|{$sn}"] ?? null;
                     if (!$unit) {
                         $skipped++;
-                        $this->pushError($errors, "Baris {$line}: SN '{$sn}' tidak ditemukan.");
+                        $errors[] = "Baris {$line}: Unit {$partCode} / {$sn} tidak ditemukan.";
                         continue;
                     }
 
-                    $rowUpdated = false;
-                    $makerName = trim((string) ($r['maker_name'] ?? $r['maker'] ?? ''));
-
                     if ($makerName !== '') {
-                        $makerId = $this->resolveMakerId($makerName, $makersByName, $autoCreateMaker);
-                        if ($makerId === null) {
+                        if ($onlyEmptyMaker && $unit->maker_id !== null) {
                             $skipped++;
-                            $this->pushError($errors, "Baris {$line}: Maker '{$makerName}' tidak ditemukan.");
-                            continue;
-                        }
-
-                        if (!$onlyEmptyMaker || $unit->maker_id === null) {
-                            $unit->maker_id = $makerId;
-                            $unit->save();
-                            $updatedUnits++;
-                            $rowUpdated = true;
+                        } else {
+                            $makerId = $this->resolveMakerId($makerName, $makersByName, $autoCreateMaker);
+                            if ($makerId !== null) {
+                                $unit->update(['maker_id' => $makerId]);
+                                $updatedUnits++;
+                            } else {
+                                $skipped++;
+                                $errors[] = "Baris {$line}: Maker '{$makerName}' tidak terdaftar.";
+                            }
                         }
                     }
 
+                    // Cek kolom maker penyusun untuk part gabungan
                     if ($part->is_composite && $part->componentParts->isNotEmpty()) {
+                        $existingComps = PartUnitComponent::where('part_unit_id', $unit->id)
+                            ->pluck('maker_id', 'component_part_id')
+                            ->all();
+
                         foreach ($part->componentParts as $compPart) {
-                            $cCode = $compPart->part_code;
-                            $cMakerName = trim((string) ($r["comp_{$cCode}_maker"] ?? $r["comp_{$cCode}_maker_name"] ?? ''));
-                            if ($cMakerName === '') {
+                            $compVal = trim((string) (
+                                $r["maker_penyusun_part_{$compPart->code}"]
+                                ?? $r["comp_{$compPart->code}_maker"]
+                                ?? ''
+                            ));
+
+                            if ($compVal === '') {
                                 continue;
                             }
 
-                            $cMakerId = $this->resolveMakerId($cMakerName, $makersByName, $autoCreateMaker);
-                            if ($cMakerId === null) {
-                                $this->pushError($errors, "Baris {$line}: Maker komponen {$cCode} '{$cMakerName}' tidak ditemukan.");
+                            if ($onlyEmptyMaker && !empty($existingComps[$compPart->id])) {
                                 continue;
                             }
 
-                            $componentUpserts["{$unit->id}|{$compPart->id}"] = [
-                                'part_unit_id' => $unit->id,
-                                'component_part_id' => $compPart->id,
-                                'maker_id' => $cMakerId,
-                                'created_at' => $now,
-                                'updated_at' => $now,
-                            ];
-                            $rowUpdated = true;
+                            $compMakerId = $this->resolveMakerId($compVal, $makersByName, $autoCreateMaker);
+                            if ($compMakerId !== null) {
+                                $componentUpserts[] = [
+                                    'part_unit_id' => $unit->id,
+                                    'component_part_id' => $compPart->id,
+                                    'maker_id' => $compMakerId,
+                                    'created_at' => $now,
+                                    'updated_at' => $now,
+                                ];
+                            }
                         }
-                    }
-
-                    if (!$rowUpdated) {
-                        $skipped++;
                     }
                 }
 
-                if (!empty($componentUpserts)) {
+                foreach (array_chunk($componentUpserts, self::CHUNK_SIZE) as $upsertChunk) {
                     PartUnitComponent::upsert(
-                        array_values($componentUpserts),
+                        $upsertChunk,
                         ['part_unit_id', 'component_part_id'],
                         ['maker_id', 'updated_at']
                     );
@@ -305,8 +344,8 @@ class BulkMakerService
     private function buildMakerLookup(): array
     {
         $map = [];
-        foreach (Maker::get(['id', 'name']) as $maker) {
-            $map[strtolower(trim($maker->name))] = $maker->id;
+        foreach (Maker::all(['id', 'name']) as $maker) {
+            $map[mb_strtolower(trim($maker->name))] = $maker->id;
         }
 
         return $map;
@@ -315,9 +354,9 @@ class BulkMakerService
     /**
      * @param array<string, int> $makersByName
      */
-    private function resolveMakerId(string $makerName, array &$makersByName, bool $autoCreate): ?int
+    private function resolveMakerId(string $name, array &$makersByName, bool $autoCreate): ?int
     {
-        $key = strtolower(trim($makerName));
+        $key = mb_strtolower(trim($name));
         if (isset($makersByName[$key])) {
             return $makersByName[$key];
         }
@@ -326,19 +365,9 @@ class BulkMakerService
             return null;
         }
 
-        $maker = Maker::create(['name' => trim($makerName)]);
+        $maker = Maker::firstOrCreate(['name' => trim($name)]);
         $makersByName[$key] = $maker->id;
 
         return $maker->id;
-    }
-
-    /**
-     * @param array<int, string> $errors
-     */
-    private function pushError(array &$errors, string $message): void
-    {
-        if (count($errors) < 50) {
-            $errors[] = $message;
-        }
     }
 }

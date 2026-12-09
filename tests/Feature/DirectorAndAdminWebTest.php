@@ -1,0 +1,216 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\PartPenanda;
+use App\Enums\PartTahap;
+use App\Models\FaSyncAnomaly;
+use App\Models\Maker;
+use App\Models\Part;
+use App\Models\PartUnit;
+use App\Models\PartUnitComponent;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\PartQueryService;
+use App\Services\SimpleXlsxService;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
+
+class DirectorAndAdminWebTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $tempDir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        Cache::store('file')->flush();
+        $this->tempDir = storage_path('framework/testing/web_' . uniqid());
+        File::ensureDirectoryExists($this->tempDir);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->tempDir);
+        parent::tearDown();
+    }
+
+    public function test_director_dashboard_is_readonly_renders_kpis_panel_pagination_sets_and_csv_export(): void
+    {
+        $p9 = Product::where('code', 'P9')->firstOrFail();
+        $part15 = Part::where('product_id', $p9->id)->where('code', '15')->firstOrFail();
+        $part12 = Part::where('product_id', $p9->id)->where('code', '12')->firstOrFail();
+        $part9 = Part::where('product_id', $p9->id)->where('code', '9')->firstOrFail();
+        $part4 = Part::where('product_id', $p9->id)->where('code', '4')->firstOrFail();
+
+        $abdul = Maker::create(['name' => 'Abdul']);
+        $imel = Maker::create(['name' => 'Imel']);
+        $heni = Maker::create(['name' => 'Heni']);
+
+        // Create 28 units of Part 15 to verify 25-row server-side pagination in side panel
+        for ($i = 1; $i <= 28; $i++) {
+            $sn = sprintf('M110-%03d', $i);
+            $u15 = PartUnit::create([
+                'product_id' => $p9->id,
+                'part_id' => $part15->id,
+                'sn' => $sn,
+                'maker_id' => $abdul->id,
+                'set_code' => $i === 1 ? 'WH/ASSY/000001#01' : null,
+                'wo_number' => $i === 1 ? 'WH/WO/000101' : null,
+                'tahap' => $i === 1 ? PartTahap::Dikirim : PartTahap::Tersedia,
+                'penanda' => $i === 2 ? PartPenanda::Hold : null,
+                'last_event_at' => now()->subMinutes($i),
+            ]);
+
+            if ($i === 1) {
+                PartUnitComponent::create(['part_unit_id' => $u15->id, 'component_part_id' => $part9->id, 'maker_id' => $imel->id]);
+                PartUnitComponent::create(['part_unit_id' => $u15->id, 'component_part_id' => $part4->id, 'maker_id' => $heni->id]);
+            }
+        }
+
+        PartUnit::create([
+            'product_id' => $p9->id,
+            'part_id' => $part12->id,
+            'sn' => 'P12-001',
+            'set_code' => 'WH/ASSY/000001#01',
+            'wo_number' => 'WH/WO/000101',
+            'tahap' => PartTahap::Dikirim,
+            'last_event_at' => now(),
+        ]);
+
+        // 1. Read-Only Director Dashboard
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('GUDANG PART')
+            ->assertSee('Read-Only')
+            ->assertSee('Part 15')
+            ->assertSee('Gabungan')
+            ->assertDontSee('Pengaturan')
+            ->assertDontSee('Import Maker');
+
+        $this->assertTrue(Cache::store('file')->has(PartQueryService::KPI_CACHE_PREFIX . $p9->id));
+
+        // 2. Side Panel 25-row pagination
+        $this->getJson("/parts/{$part15->id}/units?page=1")
+            ->assertOk()
+            ->assertJsonPath('pagination.per_page', 25)
+            ->assertJsonPath('pagination.total', 28)
+            ->assertJsonCount(25, 'units');
+
+        $this->getJson("/parts/{$part15->id}/units?page=2")
+            ->assertOk()
+            ->assertJsonCount(3, 'units');
+
+        // 3. SN Detail + Paired Set
+        $firstUnit = PartUnit::where('sn', 'M110-001')->firstOrFail();
+        $this->getJson("/part-units/{$firstUnit->id}")
+            ->assertOk()
+            ->assertJsonPath('unit.sn', 'M110-001')
+            ->assertJsonCount(2, 'paired_units');
+
+        // 4. Tab Daftar Set & Export CSV
+        $this->get('/?tab=sets')->assertOk()->assertSee('WH/ASSY/000001#01');
+        $csv = $this->get('/export-csv?tahap=Dikirim')->assertOk()->streamedContent();
+        $this->assertStringContainsString('M110-001', $csv);
+        $this->assertStringNotContainsString('M110-002', $csv);
+    }
+
+    public function test_admin_auth_missing_maker_excel_export_import_and_anomalies(): void
+    {
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('/admin/anomali')->assertRedirect('/admin/login');
+        $this->get('/admin/users')->assertRedirect('/admin/login');
+        $this->get('/admin/pengaturan')->assertRedirect('/admin/login');
+
+        $this->post('/admin/login', [
+            'email' => 'admin@gmail.com',
+            'password' => 'admin123',
+        ])->assertRedirect('/admin/pengaturan');
+
+        $p9 = Product::where('code', 'P9')->firstOrFail();
+        $part15 = Part::where('product_id', $p9->id)->where('code', '15')->firstOrFail();
+        $part9 = Part::where('product_id', $p9->id)->where('code', '9')->firstOrFail();
+        $part4 = Part::where('product_id', $p9->id)->where('code', '4')->firstOrFail();
+
+        $uMissing = PartUnit::create([
+            'product_id' => $p9->id,
+            'part_id' => $part15->id,
+            'sn' => 'M110-MISS-1',
+            'tahap' => PartTahap::Tersedia,
+        ]);
+
+        // Export missing makers (.xlsx)
+        $exportRes = $this->get('/admin/maker-export');
+        $exportRes->assertOk();
+
+        // Import Makers (.xlsx) fills empty maker + components
+        $xlsxPath = $this->tempDir . DIRECTORY_SEPARATOR . 'makers.xlsx';
+        /** @var SimpleXlsxService $xlsx */
+        $xlsx = app(SimpleXlsxService::class);
+        $xlsx->writeXlsx($xlsxPath, [[
+            'name' => 'Belum_Ada_Maker',
+            'rows' => [
+                ['Produk', 'Jenis Part', 'SN', 'Nama Maker', 'Maker Penyusun Part 9', 'Maker Penyusun Part 4'],
+                ['P9', '15', 'M110-MISS-1', 'Abdul', 'Imel', 'Heni'],
+            ],
+        ]]);
+
+        $this->post('/admin/maker-import', [
+            'maker_file' => new UploadedFile($xlsxPath, 'makers.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
+        ])->assertRedirect();
+
+        $uMissing->refresh();
+        $this->assertSame('Abdul', $uMissing->maker?->name);
+        $this->assertDatabaseHas('part_unit_components', [
+            'part_unit_id' => $uMissing->id,
+            'component_part_id' => $part9->id,
+        ]);
+        $this->assertDatabaseHas('part_unit_components', [
+            'part_unit_id' => $uMissing->id,
+            'component_part_id' => $part4->id,
+        ]);
+
+        // Default rule: never overwrite existing maker unless allow_overwrite=1
+        $xlsxOverPath = $this->tempDir . DIRECTORY_SEPARATOR . 'makers_overwrite.xlsx';
+        $xlsx->writeXlsx($xlsxOverPath, [[
+            'name' => 'Belum_Ada_Maker',
+            'rows' => [
+                ['Produk', 'Jenis Part', 'SN', 'Nama Maker'],
+                ['P9', '15', 'M110-MISS-1', 'Budi'],
+            ],
+        ]]);
+
+        $this->post('/admin/maker-import', [
+            'maker_file' => new UploadedFile($xlsxOverPath, 'makers_overwrite.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
+            'allow_overwrite' => '0',
+        ])->assertRedirect();
+        $this->assertSame('Abdul', $uMissing->fresh()->maker?->name);
+
+        // Anomalies resolve
+        $anom = FaSyncAnomaly::create([
+            'product_id' => $p9->id,
+            'sn' => 'ANOM-99',
+            'part_type' => '1',
+            'reason' => 'Unknown status',
+            'source_state' => ['master_status' => 'XYZ'],
+        ]);
+
+        $this->get('/admin/anomali')->assertOk()->assertSee('ANOM-99');
+        $this->post("/admin/anomali/{$anom->id}/resolve")->assertRedirect();
+        $this->assertNotNull($anom->fresh()->resolved_at);
+
+        // Admin User CRUD
+        $this->post('/admin/users', [
+            'name' => 'Admin Dua',
+            'email' => 'admin2@gmail.com',
+            'password' => 'secret123',
+        ])->assertRedirect('/admin/users');
+        $this->assertDatabaseHas('users', ['email' => 'admin2@gmail.com']);
+    }
+}

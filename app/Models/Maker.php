@@ -13,7 +13,15 @@ class Maker extends Model
     protected $fillable = [
         'name',
         'notes',
+        'is_active',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
 
     public function partUnits(): HasMany
     {

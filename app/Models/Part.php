@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -15,7 +16,8 @@ class Part extends Model
     public const ROLE_COMPONENT = 'component';
 
     protected $fillable = [
-        'part_code',
+        'product_id',
+        'code',
         'name',
         'role',
         'is_composite',
@@ -28,6 +30,11 @@ class Part extends Model
         ];
     }
 
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'product_id');
+    }
+
     public function compositions(): HasMany
     {
         return $this->hasMany(PartComposition::class, 'parent_part_id');
@@ -36,26 +43,11 @@ class Part extends Model
     public function componentParts(): BelongsToMany
     {
         return $this->belongsToMany(
-            self::class,
+            Part::class,
             'part_compositions',
             'parent_part_id',
             'component_part_id'
-        )->withTimestamps();
-    }
-
-    public function parentCompositions(): HasMany
-    {
-        return $this->hasMany(PartComposition::class, 'component_part_id');
-    }
-
-    public function parentParts(): BelongsToMany
-    {
-        return $this->belongsToMany(
-            self::class,
-            'part_compositions',
-            'component_part_id',
-            'parent_part_id'
-        )->withTimestamps();
+        )->withPivot('qty_per_unit')->withTimestamps();
     }
 
     public function partUnits(): HasMany

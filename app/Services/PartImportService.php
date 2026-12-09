@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\PartPenanda;
+use App\Enums\PartTahap;
 use App\Models\Maker;
 use App\Models\Part;
 use App\Models\PartStatusLog;
@@ -9,21 +11,10 @@ use App\Models\PartUnit;
 use App\Models\PartUnitComponent;
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class PartImportService
 {
     private const CHUNK_SIZE = 500;
-
-    public const ALLOWED_STATUSES = [
-        PartUnit::STATUS_TERSEDIA,
-        PartUnit::STATUS_SUPPLIED,
-        PartUnit::STATUS_DONE,
-        'Good',
-        PartUnit::STATUS_HOLD,
-        PartUnit::STATUS_SCRAP,
-        PartUnit::STATUS_DECLINED,
-    ];
 
     public function __construct(
         private readonly SimpleXlsxService $xlsxService,
@@ -38,63 +29,57 @@ class PartImportService
     {
         $componentParts = Part::query()
             ->where('role', Part::ROLE_COMPONENT)
-            ->orderBy('part_code')
-            ->get(['id', 'part_code', 'name']);
+            ->orderByRaw('CAST(code AS UNSIGNED), code')
+            ->get(['id', 'code', 'name'])
+            ->unique('code')
+            ->values();
 
-        $mainParts = Part::query()
-            ->where('role', Part::ROLE_MAIN)
-            ->orderBy('part_code')
-            ->get(['part_code', 'name', 'is_composite']);
-
-        $products = Product::query()->orderBy('code')->pluck('code')->all();
-
-        $headers = ['part_code', 'serial_number', 'maker_name'];
+        $headers = ['product_code', 'part_code', 'sn', 'maker_name'];
         foreach ($componentParts as $comp) {
-            $headers[] = "comp_{$comp->part_code}_maker";
+            $headers[] = "comp_{$comp->code}_maker";
         }
-        $headers = array_merge($headers, ['product_code', 'status', 'set_code']);
+        $headers = array_merge($headers, ['tahap', 'penanda', 'set_code', 'wo_number']);
 
-        // Contoh baris standar yang siap diedit di Excel
         $emptyComps = array_fill(0, $componentParts->count(), '');
         $compExample15 = [];
         foreach ($componentParts as $comp) {
-            $compExample15[] = $comp->part_code === '9' ? 'Imel' : ($comp->part_code === '4' ? 'Heni' : 'Imel');
+            $compExample15[] = $comp->code === '9' ? 'Imel' : ($comp->code === '4' ? 'Heni' : 'Imel');
         }
 
         $dataRows = [
             $headers,
-            array_merge(['1', 'IMP-P1-0001', 'Budi'], $emptyComps, ['Gudang', 'Tersedia', '']),
-            array_merge(['12', 'IMP-P12-0001', 'Abdul'], $emptyComps, ['P9', 'Supplied', '']),
-            array_merge(['15', 'IMP-P15-0001', 'Abdul'], $compExample15, ['P9', 'Done', 'IMP-P15-0001']),
+            array_merge(['M01', '1', 'M01-P1-0001', 'Budi'], $emptyComps, ['Tersedia', '', '', '']),
+            array_merge(['P9', '15', 'M1104801', 'Abdul'], $compExample15, ['Dirakit', '', 'WH/ASSY/000001#01', 'WH/WO/000001']),
         ];
 
         $dataWidths = array_merge(
-            [14, 22, 18],
+            [14, 12, 20, 18],
             array_fill(0, $componentParts->count(), 18),
-            [15, 14, 22]
+            [14, 12, 22, 18]
         );
 
-        $partCodesList = $mainParts->map(fn ($p) => $p->part_code . ($p->is_composite ? ' (gabungan)' : ''))->implode(', ');
-        $productsList = empty($products) ? 'Gudang' : 'Gudang, ' . implode(', ', $products);
+        $productsList = Product::orderBy('code')->pluck('code')->implode(', ');
 
         $guideRows = [
             ['Kolom', 'Sifat', 'Standar Nilai & Keterangan'],
-            ['part_code', 'Wajib', 'Kode part sesuai katalog: ' . ($partCodesList ?: '1, 12, 15')],
-            ['serial_number', 'Wajib', 'Nomor seri unit part (unik per part_code). Hapus baris contoh sebelum upload.'],
-            ['maker_name', 'Opsional', 'Nama pembuat part utama perorangan (mis. Abdul, Budi).'],
+            ['product_code', 'Wajib', 'Kode produk: ' . ($productsList ?: 'P9, M01')],
+            ['part_code', 'Wajib', 'Kode part sesuai katalog produk (mis. 1, 12, 15)'],
+            ['sn', 'Wajib', 'Serial number unit (unik per produk + part). Hapus baris contoh sebelum upload.'],
+            ['maker_name', 'Opsional', 'Nama pembuat part perorangan (mis. Abdul, Budi).'],
         ];
 
         foreach ($componentParts as $comp) {
             $guideRows[] = [
-                "comp_{$comp->part_code}_maker",
+                "comp_{$comp->code}_maker",
                 'Opsional',
-                "Nama pembuat komponen Part {$comp->part_code} ({$comp->name}) untuk part gabungan.",
+                "Nama pembuat komponen Part {$comp->code} ({$comp->name}) untuk part gabungan.",
             ];
         }
 
-        $guideRows[] = ['product_code', 'Opsional', "Isi 'Gudang' / kosong (stok bebas) atau kode produk: {$productsList}"];
-        $guideRows[] = ['status', 'Opsional', 'Default Tersedia. Pilihan: ' . implode(', ', self::ALLOWED_STATUSES)];
-        $guideRows[] = ['set_code', 'Opsional', 'Kode set rakitan (umumnya SN Part 15) jika unit sudah masuk set.'];
+        $guideRows[] = ['tahap', 'Opsional', 'Default Tersedia. Pilihan: ' . implode(', ', PartTahap::values())];
+        $guideRows[] = ['penanda', 'Opsional', 'Kosong (normal) atau: ' . implode(', ', PartPenanda::values())];
+        $guideRows[] = ['set_code', 'Opsional', 'Kode set rakitan (mis. WH/ASSY/000001#01).'];
+        $guideRows[] = ['wo_number', 'Opsional', 'Nomor WO produksi (mis. WH/WO/000001).'];
 
         $this->xlsxService->writeXlsx($outputPath, [
             [
@@ -129,8 +114,12 @@ class PartImportService
     ): array {
         DB::disableQueryLog();
 
-        $partsByCode = Part::with('componentParts:id,part_code')->get()->keyBy('part_code');
-        $productsByCode = Product::all()->mapWithKeys(fn (Product $p) => [strtoupper($p->code) => $p->id])->all();
+        $productsByCode = Product::all()->keyBy(fn (Product $p) => strtoupper($p->code));
+        $parts = Part::with('componentParts:id,code')->get();
+        $partsByProdCode = [];
+        foreach ($parts as $p) {
+            $partsByProdCode["{$p->product_id}|{$p->code}"] = $p;
+        }
         $makersByName = $this->buildMakerLookup();
 
         $ext = strtolower(trim($extension));
@@ -145,36 +134,27 @@ class PartImportService
         $errors = [];
 
         foreach ($chunks as $chunk) {
-            $lookupPartIds = [];
             $lookupSns = [];
-
             foreach ($chunk as $item) {
                 $r = $item['data'];
-                $partCode = trim((string) ($r['part_code'] ?? $r['part_type'] ?? ''));
-                $sn = trim((string) ($r['serial_number'] ?? $r['sn'] ?? ''));
-                $part = $partsByCode->get($partCode);
-
-                if ($part && $sn !== '') {
-                    $lookupPartIds[$part->id] = $part->id;
+                $sn = strtoupper(trim((string) ($r['sn'] ?? $r['serial_number'] ?? '')));
+                if ($sn !== '') {
                     $lookupSns[$sn] = $sn;
                 }
             }
 
             $existingUnits = [];
-            if (!empty($lookupPartIds) && !empty($lookupSns)) {
-                $fetched = PartUnit::whereIn('part_id', array_values($lookupPartIds))
-                    ->whereIn('serial_number', array_values($lookupSns))
-                    ->get();
-
+            if (!empty($lookupSns)) {
+                $fetched = PartUnit::whereIn('sn', array_values($lookupSns))->get();
                 foreach ($fetched as $u) {
-                    $existingUnits["{$u->part_id}|{$u->serial_number}"] = $u;
+                    $existingUnits["{$u->product_id}|{$u->part_id}|{$u->sn}"] = $u;
                 }
             }
 
             DB::transaction(function () use (
                 $chunk,
-                $partsByCode,
                 $productsByCode,
+                $partsByProdCode,
                 &$makersByName,
                 &$existingUnits,
                 $updateExisting,
@@ -195,49 +175,51 @@ class PartImportService
                     $line = $item['line'];
                     $r = $item['data'];
 
+                    $prodCode = strtoupper(trim((string) ($r['product_code'] ?? $r['produk'] ?? 'P9')));
                     $partCode = trim((string) ($r['part_code'] ?? $r['part_type'] ?? ''));
-                    $sn = trim((string) ($r['serial_number'] ?? $r['sn'] ?? ''));
+                    $sn = strtoupper(trim((string) ($r['sn'] ?? $r['serial_number'] ?? '')));
 
                     if ($partCode === '' || $sn === '') {
                         $skipped++;
-                        $errors[] = "Baris {$line}: part_code dan serial_number wajib diisi.";
+                        $errors[] = "Baris {$line}: part_code dan sn wajib diisi.";
                         continue;
                     }
 
-                    $part = $partsByCode->get($partCode);
+                    $product = $productsByCode->get($prodCode);
+                    if (!$product) {
+                        $skipped++;
+                        $errors[] = "Baris {$line}: product_code '{$prodCode}' tidak ditemukan.";
+                        continue;
+                    }
+
+                    $part = $partsByProdCode[$product->id . '|' . $partCode] ?? null;
                     if (!$part) {
                         $skipped++;
-                        $errors[] = "Baris {$line}: part_code '{$partCode}' tidak terdaftar di katalog.";
+                        $errors[] = "Baris {$line}: part_code '{$partCode}' belum terdaftar untuk {$prodCode}.";
                         continue;
                     }
 
-                    // Validasi & resolusi produk
-                    $rawProduct = trim((string) ($r['product_code'] ?? $r['produk'] ?? ''));
-                    $hasProductCol = array_key_exists('product_code', $r) || array_key_exists('produk', $r);
-                    $productId = null;
+                    $rawTahap = trim((string) ($r['tahap'] ?? $r['status'] ?? ''));
+                    $tahap = $rawTahap !== '' ? PartTahap::tryFrom($rawTahap) : PartTahap::Tersedia;
+                    if ($tahap === null) {
+                        $skipped++;
+                        $errors[] = "Baris {$line}: tahap '{$rawTahap}' tidak valid.";
+                        continue;
+                    }
 
-                    if ($rawProduct !== '' && strcasecmp($rawProduct, 'Gudang') !== 0) {
-                        $upperProd = strtoupper($rawProduct);
-                        if (!isset($productsByCode[$upperProd])) {
+                    $rawPenanda = trim((string) ($r['penanda'] ?? ''));
+                    $penanda = null;
+                    if ($rawPenanda !== '') {
+                        $penanda = PartPenanda::tryFrom($rawPenanda);
+                        if ($penanda === null) {
                             $skipped++;
-                            $errors[] = "Baris {$line}: product_code '{$rawProduct}' tidak ditemukan.";
+                            $errors[] = "Baris {$line}: penanda '{$rawPenanda}' tidak valid.";
                             continue;
                         }
-                        $productId = $productsByCode[$upperProd];
                     }
 
-                    // Validasi status
-                    $rawStatus = trim((string) ($r['status'] ?? ''));
-                    $status = $rawStatus !== '' ? $rawStatus : PartUnit::STATUS_TERSEDIA;
-                    if (strlen($status) > 30) {
-                        $skipped++;
-                        $errors[] = "Baris {$line}: status maksimal 30 karakter.";
-                        continue;
-                    }
-
-                    $rawSetCode = trim((string) ($r['set_code'] ?? ''));
-                    $hasSetCodeCol = array_key_exists('set_code', $r);
-                    $setCode = $rawSetCode !== '' ? $rawSetCode : null;
+                    $setCode = trim((string) ($r['set_code'] ?? '')) ?: null;
+                    $woNumber = trim((string) ($r['wo_number'] ?? '')) ?: null;
 
                     $rawMaker = trim((string) ($r['maker_name'] ?? $r['maker'] ?? ''));
                     $makerId = null;
@@ -250,7 +232,7 @@ class PartImportService
                         }
                     }
 
-                    $unitKey = "{$part->id}|{$sn}";
+                    $unitKey = "{$product->id}|{$part->id}|{$sn}";
                     $unit = $existingUnits[$unitKey] ?? null;
 
                     if ($unit) {
@@ -259,24 +241,28 @@ class PartImportService
                             continue;
                         }
 
-                        $oldStatus = $unit->status;
-                        $dirty = false;
+                        $stateChanged = $unit->tahap !== $tahap
+                            || $unit->penanda !== $penanda
+                            || ($setCode !== null && $unit->set_code !== $setCode)
+                            || ($woNumber !== null && $unit->wo_number !== $woNumber);
 
-                        if ($makerId !== null && $unit->maker_id !== $makerId) {
+                        $dirty = $stateChanged;
+
+                        if ($makerId !== null && $unit->maker_id === null) {
                             $unit->maker_id = $makerId;
                             $dirty = true;
                         }
-                        if ($hasProductCol && $unit->allocated_product_id !== $productId) {
-                            $unit->allocated_product_id = $productId;
-                            $dirty = true;
+                        if ($rawTahap !== '' && $unit->tahap !== $tahap) {
+                            $unit->tahap = $tahap;
                         }
-                        if ($rawStatus !== '' && $unit->status !== $status) {
-                            $unit->status = $status;
-                            $dirty = true;
+                        if (array_key_exists('penanda', $r) && $unit->penanda !== $penanda) {
+                            $unit->penanda = $penanda;
                         }
-                        if ($hasSetCodeCol && $unit->set_code !== $setCode) {
+                        if ($setCode !== null) {
                             $unit->set_code = $setCode;
-                            $dirty = true;
+                        }
+                        if ($woNumber !== null) {
+                            $unit->wo_number = $woNumber;
                         }
 
                         if ($dirty) {
@@ -284,14 +270,15 @@ class PartImportService
                             $unit->save();
                             $updated++;
 
-                            if ($oldStatus !== $unit->status) {
+                            if ($stateChanged) {
                                 $statusLogs[] = [
-                                    'event_uuid' => (string) Str::uuid(),
                                     'part_unit_id' => $unit->id,
-                                    'old_status' => $oldStatus,
-                                    'new_status' => $unit->status,
+                                    'tahap' => $unit->tahap->value,
+                                    'penanda' => $unit->penanda?->value,
                                     'set_code' => $unit->set_code,
-                                    'changed_at' => $nowStr,
+                                    'wo_number' => $unit->wo_number,
+                                    'occurred_at' => $nowStr,
+                                    'source' => 'admin',
                                     'created_at' => $nowStr,
                                     'updated_at' => $nowStr,
                                 ];
@@ -299,12 +286,14 @@ class PartImportService
                         }
                     } else {
                         $unit = PartUnit::create([
+                            'product_id' => $product->id,
                             'part_id' => $part->id,
-                            'serial_number' => $sn,
+                            'sn' => $sn,
                             'maker_id' => $makerId,
-                            'allocated_product_id' => $productId,
-                            'status' => $status,
                             'set_code' => $setCode,
+                            'wo_number' => $woNumber,
+                            'tahap' => $tahap,
+                            'penanda' => $penanda,
                             'last_event_at' => $now,
                         ]);
 
@@ -312,58 +301,48 @@ class PartImportService
                         $created++;
 
                         $statusLogs[] = [
-                            'event_uuid' => (string) Str::uuid(),
                             'part_unit_id' => $unit->id,
-                            'old_status' => null,
-                            'new_status' => $unit->status,
-                            'set_code' => $unit->set_code,
-                            'changed_at' => $nowStr,
+                            'tahap' => $tahap->value,
+                            'penanda' => $penanda?->value,
+                            'set_code' => $setCode,
+                            'wo_number' => $woNumber,
+                            'occurred_at' => $nowStr,
+                            'source' => 'admin',
                             'created_at' => $nowStr,
                             'updated_at' => $nowStr,
                         ];
                     }
 
-                    // Proses komponen penyusun untuk part gabungan
                     if ($part->is_composite && $part->componentParts->isNotEmpty()) {
                         foreach ($part->componentParts as $compPart) {
-                            $colKey = "comp_{$compPart->part_code}_maker";
-                            $compMakerName = trim((string) ($r[$colKey] ?? ''));
-
+                            $compMakerName = trim((string) ($r["comp_{$compPart->code}_maker"] ?? ''));
                             if ($compMakerName === '') {
                                 continue;
                             }
-
                             $compMakerId = $this->resolveMakerId($compMakerName, $makersByName, $autoCreateMaker);
-                            if ($compMakerId === null) {
-                                $errors[] = "Baris {$line}: maker penyusun '{$compMakerName}' ({$colKey}) belum terdaftar.";
-                                continue;
+                            if ($compMakerId !== null) {
+                                $componentUpserts[] = [
+                                    'part_unit_id' => $unit->id,
+                                    'component_part_id' => $compPart->id,
+                                    'maker_id' => $compMakerId,
+                                    'created_at' => $nowStr,
+                                    'updated_at' => $nowStr,
+                                ];
                             }
-
-                            $componentUpserts[] = [
-                                'part_unit_id' => $unit->id,
-                                'component_part_id' => $compPart->id,
-                                'maker_id' => $compMakerId,
-                                'created_at' => $nowStr,
-                                'updated_at' => $nowStr,
-                            ];
                         }
                     }
                 }
 
-                if (!empty($componentUpserts)) {
-                    foreach (array_chunk($componentUpserts, self::CHUNK_SIZE) as $compChunk) {
-                        PartUnitComponent::upsert(
-                            $compChunk,
-                            ['part_unit_id', 'component_part_id'],
-                            ['maker_id', 'updated_at']
-                        );
-                    }
+                foreach (array_chunk($componentUpserts, self::CHUNK_SIZE) as $compChunk) {
+                    PartUnitComponent::upsert(
+                        $compChunk,
+                        ['part_unit_id', 'component_part_id'],
+                        ['maker_id', 'updated_at']
+                    );
                 }
 
-                if (!empty($statusLogs)) {
-                    foreach (array_chunk($statusLogs, self::CHUNK_SIZE) as $logChunk) {
-                        PartStatusLog::insert($logChunk);
-                    }
+                foreach (array_chunk($statusLogs, self::CHUNK_SIZE) as $logChunk) {
+                    PartStatusLog::insert($logChunk);
                 }
             });
         }

@@ -2,9 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\PartPenanda;
+use App\Enums\PartTahap;
 use App\Models\Maker;
 use App\Models\Part;
-use App\Models\PartComposition;
 use App\Models\PartStatusLog;
 use App\Models\PartUnit;
 use App\Models\PartUnitComponent;
@@ -12,7 +13,6 @@ use App\Models\Product;
 use App\Services\PartQueryService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 
 class DummyDataSeeder extends Seeder
 {
@@ -25,218 +25,130 @@ class DummyDataSeeder extends Seeder
         ]);
 
         $p9 = Product::where('code', 'P9')->firstOrFail();
-        $s01 = Product::firstOrCreate(
-            ['code' => 'S01'],
-            ['name' => 'Produk S01']
-        );
+        $m01 = Product::where('code', 'M01')->firstOrFail();
 
-        $part1 = Part::where('part_code', '1')->firstOrFail();
-        $part12 = Part::where('part_code', '12')->firstOrFail();
-        $part15 = Part::where('part_code', '15')->firstOrFail();
-        $part9 = Part::where('part_code', '9')->firstOrFail();
-        $part4 = Part::where('part_code', '4')->firstOrFail();
+        $part1 = Part::where('product_id', $p9->id)->where('code', '1')->firstOrFail();
+        $part12 = Part::where('product_id', $p9->id)->where('code', '12')->firstOrFail();
+        $part15 = Part::where('product_id', $p9->id)->where('code', '15')->firstOrFail();
+        $part9 = Part::where('product_id', $p9->id)->where('code', '9')->firstOrFail();
+        $part4 = Part::where('product_id', $p9->id)->where('code', '4')->firstOrFail();
 
-        // Maker adalah per orang yang membuat / bertanggung jawab atas unit part
-        $abdul = Maker::firstOrCreate(['name' => 'Abdul'], ['notes' => 'Pembuat Part 15']);
-        $imel = Maker::firstOrCreate(['name' => 'Imel'], ['notes' => 'Pembuat Part 9']);
-        $heni = Maker::firstOrCreate(['name' => 'Heni'], ['notes' => 'Pembuat Part 4']);
-        $budi = Maker::firstOrCreate(['name' => 'Budi'], ['notes' => 'Pembuat Part 1 & Part 12']);
+        $m01Part1 = Part::where('product_id', $m01->id)->where('code', '1')->firstOrFail();
 
-        // 1. 3 Set lengkap untuk P9 + 1 Set untuk S01
+        $abdul = Maker::firstOrCreate(['name' => 'Abdul'], ['notes' => 'Part 15', 'is_active' => true]);
+        $imel = Maker::firstOrCreate(['name' => 'Imel'], ['notes' => 'Part 9', 'is_active' => true]);
+        $heni = Maker::firstOrCreate(['name' => 'Heni'], ['notes' => 'Part 4', 'is_active' => true]);
+        $budi = Maker::firstOrCreate(['name' => 'Budi'], ['notes' => 'Part 1 & 12', 'is_active' => true]);
+
+        // Set aktif P9 di berbagai tahap
         $sets = [
             [
-                'set_code' => 'P9-15-2612-001',
-                'product_id' => $p9->id,
-                'status_p1' => PartUnit::STATUS_DONE,
-                'status_p12' => PartUnit::STATUS_DONE,
-                'status_p15' => PartUnit::STATUS_DONE,
-                'maker_p1' => $budi->id,
-                'maker_p12' => $abdul->id,
-                'maker_p15' => $abdul->id,
-                'maker_p9' => $imel->id,
-                'maker_p4' => $heni->id,
+                'set_code' => 'WH/ASSY/000001#01',
+                'wo' => 'WH/WO/000101',
+                'tahap' => PartTahap::Dikirim,
+                'penanda' => null,
+                'sn15' => 'M1104801',
+                'sn12' => 'P12-9001',
+                'sn1' => 'P1-9001',
             ],
             [
-                'set_code' => 'P9-15-2612-002',
-                'product_id' => $p9->id,
-                'status_p1' => 'Good',
-                'status_p12' => 'Good',
-                'status_p15' => 'Good',
-                'maker_p1' => $abdul->id,
-                'maker_p12' => $budi->id,
-                'maker_p15' => $abdul->id,
-                'maker_p9' => $heni->id,
-                'maker_p4' => $imel->id,
+                'set_code' => 'WH/ASSY/000001#02',
+                'wo' => 'WH/WO/000101',
+                'tahap' => PartTahap::SiapKirim,
+                'penanda' => null,
+                'sn15' => 'M1104802',
+                'sn12' => 'P12-9002',
+                'sn1' => 'P1-9002',
             ],
             [
-                'set_code' => 'P9-15-2612-003',
-                'product_id' => $p9->id,
-                'status_p1' => PartUnit::STATUS_HOLD,
-                'status_p12' => PartUnit::STATUS_SUPPLIED,
-                'status_p15' => PartUnit::STATUS_HOLD,
-                'maker_p1' => $budi->id,
-                'maker_p12' => null,
-                'maker_p15' => $abdul->id,
-                'maker_p9' => $imel->id,
-                'maker_p4' => $heni->id,
+                'set_code' => 'WH/ASSY/000002#01',
+                'wo' => 'WH/WO/000102',
+                'tahap' => PartTahap::Receipts,
+                'penanda' => null,
+                'sn15' => 'M1104803',
+                'sn12' => 'P12-9003',
+                'sn1' => 'P1-9003',
             ],
             [
-                'set_code' => 'S01-15-2612-001',
-                'product_id' => $s01->id,
-                'status_p1' => 'Good',
-                'status_p12' => 'Good',
-                'status_p15' => 'Good',
-                'maker_p1' => $abdul->id,
-                'maker_p12' => $budi->id,
-                'maker_p15' => $abdul->id,
-                'maker_p9' => $imel->id,
-                'maker_p4' => $imel->id,
+                'set_code' => 'WH/ASSY/000002#02',
+                'wo' => 'WH/WO/000102',
+                'tahap' => PartTahap::TF2,
+                'penanda' => PartPenanda::Hold,
+                'sn15' => 'M1104804',
+                'sn12' => 'P12-9004',
+                'sn1' => 'P1-9004',
+            ],
+            [
+                'set_code' => 'WH/ASSY/000003#01',
+                'wo' => 'WH/WO/000103',
+                'tahap' => PartTahap::Dirakit,
+                'penanda' => null,
+                'sn15' => 'M1104805',
+                'sn12' => 'P12-9005',
+                'sn1' => 'P1-9005',
             ],
         ];
 
-        foreach ($sets as $idx => $s) {
-            $num = str_pad((string) ($idx + 1), 3, '0', STR_PAD_LEFT);
-            $eventAt = now()->subHours(10 - $idx);
+        foreach ($sets as $i => $s) {
+            $t = now()->subHours(12 - $i);
+            $this->upsertUnit($p9->id, $part1->id, $s['sn1'], $budi->id, $s['set_code'], $s['wo'], $s['tahap'], $s['penanda'], $t);
+            $this->upsertUnit($p9->id, $part12->id, $s['sn12'], $i % 2 === 0 ? $budi->id : null, $s['set_code'], $s['wo'], $s['tahap'], $s['penanda'], $t);
+            $u15 = $this->upsertUnit($p9->id, $part15->id, $s['sn15'], $abdul->id, $s['set_code'], $s['wo'], $s['tahap'], $s['penanda'], $t);
 
-            $this->upsertUnit($part1->id, "P1-DMY-{$num}", $s['maker_p1'], $s['product_id'], $s['status_p1'], $s['set_code'], $eventAt);
-            $this->upsertUnit($part12->id, "P12-DMY-{$num}", $s['maker_p12'], $s['product_id'], $s['status_p12'], $s['set_code'], $eventAt);
-            $u15 = $this->upsertUnit($part15->id, $s['set_code'], $s['maker_p15'], $s['product_id'], $s['status_p15'], $s['set_code'], $eventAt);
-
-            $this->upsertCompositeMakers($u15->id, $part9->id, $s['maker_p9'], $part4->id, $s['maker_p4']);
+            PartUnitComponent::updateOrCreate(['part_unit_id' => $u15->id, 'component_part_id' => $part9->id], ['maker_id' => $imel->id]);
+            PartUnitComponent::updateOrCreate(['part_unit_id' => $u15->id, 'component_part_id' => $part4->id], ['maker_id' => $heni->id]);
         }
 
-        // 2. Stok Tersedia di Gudang (belum dialokasikan)
-        for ($i = 1; $i <= 5; $i++) {
-            $num = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
-            $t = now()->subDays(2)->addHours($i);
+        // Unit Di Tray & Tersedia (termasuk tanpa maker)
+        $this->upsertUnit($p9->id, $part1->id, 'P1-TRAY-01', $budi->id, null, 'WH/WO/000104', PartTahap::DiTray, null, now()->subHours(2));
+        $this->upsertUnit($p9->id, $part12->id, 'P12-TRAY-01', null, null, 'WH/WO/000104', PartTahap::DiTray, null, now()->subHours(2));
+        $this->upsertUnit($p9->id, $part15->id, 'M1104806', $abdul->id, null, null, PartTahap::Tersedia, null, now()->subDays(1));
+        $this->upsertUnit($p9->id, $part1->id, 'P1-HOLD-01', null, null, null, PartTahap::Tersedia, PartPenanda::Hold, now()->subDays(1));
+        $this->upsertUnit($p9->id, $part12->id, 'P12-SCRAP-01', null, null, null, PartTahap::Tersedia, PartPenanda::Scrap, now()->subDays(2));
 
-            $this->upsertUnit($part1->id, "GDG-P1-{$num}", $i % 2 === 0 ? $budi->id : $abdul->id, null, PartUnit::STATUS_TERSEDIA, null, $t);
-            $this->upsertUnit($part12->id, "GDG-P12-{$num}", $i % 2 === 0 ? $abdul->id : $budi->id, null, PartUnit::STATUS_TERSEDIA, null, $t);
+        // Sample manual_api M01
+        $this->upsertUnit($m01->id, $m01Part1->id, 'M01-0001', $budi->id, null, 'WO-M01-01', PartTahap::Tersedia, null, now()->subHours(3));
 
-            $u15 = $this->upsertUnit($part15->id, "GDG-P15-{$num}", $abdul->id, null, PartUnit::STATUS_TERSEDIA, null, $t);
-            $this->upsertCompositeMakers($u15->id, $part9->id, $imel->id, $part4->id, $heni->id);
-        }
-
-        // 3. Unit lama P9 tanpa Maker (untuk uji filter Belum Ada Maker, Isi Maker Massal, & CSV Maker)
-        $missingMakerSamples = [
-            [$part1->id, 'P9-OLD-1001', PartUnit::STATUS_TERSEDIA],
-            [$part1->id, 'P9-OLD-1002', PartUnit::STATUS_SUPPLIED],
-            [$part12->id, 'P9-OLD-2001', PartUnit::STATUS_DONE],
-            [$part12->id, 'P9-OLD-2002', PartUnit::STATUS_HOLD],
-            [$part15->id, 'P9-OLD-3001', PartUnit::STATUS_TERSEDIA],
-            [$part15->id, 'P9-OLD-3002', PartUnit::STATUS_SCRAP],
-        ];
-
-        foreach ($missingMakerSamples as $i => [$partId, $sn, $status]) {
-            $u = $this->upsertUnit($partId, $sn, null, $p9->id, $status, null, now()->subDays(5)->addMinutes($i * 15));
-            if ($partId === $part15->id) {
-                $this->upsertCompositeMakers($u->id, $part9->id, null, $part4->id, null);
-            }
-        }
-
-        // 4. Contoh Part Gabungan dengan > 5 penyusun (7 penyusun) untuk uji tampilan wrap sub-row
-        $rina = Maker::firstOrCreate(['name' => 'Rina'], ['notes' => 'Pembuat Sub-komponen']);
-        $dedi = Maker::firstOrCreate(['name' => 'Dedi'], ['notes' => 'Pembuat Sub-komponen']);
-
-        $part16 = Part::firstOrCreate(
-            ['part_code' => '16'],
-            ['name' => 'Part 16 (Multi)', 'role' => Part::ROLE_MAIN, 'is_composite' => true]
-        );
-        if (!$part16->is_composite) {
-            $part16->update(['is_composite' => true]);
-        }
-
-        $part5 = Part::firstOrCreate(['part_code' => '5'], ['name' => 'Part 5', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
-        $part6 = Part::firstOrCreate(['part_code' => '6'], ['name' => 'Part 6', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
-        $part7 = Part::firstOrCreate(['part_code' => '7'], ['name' => 'Part 7', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
-        $part8 = Part::firstOrCreate(['part_code' => '8'], ['name' => 'Part 8', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
-        $part10 = Part::firstOrCreate(['part_code' => '10'], ['name' => 'Part 10', 'role' => Part::ROLE_COMPONENT, 'is_composite' => false]);
-
-        $sevenComponents = [
-            $part4->id => $heni->id,
-            $part5->id => $budi->id,
-            $part6->id => $rina->id,
-            $part7->id => $dedi->id,
-            $part8->id => $abdul->id,
-            $part9->id => $imel->id,
-            $part10->id => $rina->id,
-        ];
-
-        foreach (array_keys($sevenComponents) as $compPartId) {
-            PartComposition::firstOrCreate([
-                'parent_part_id' => $part16->id,
-                'component_part_id' => $compPartId,
-            ]);
-        }
-
-        $multiSamples = [
-            ['GDG-P16-001', $abdul->id, null, PartUnit::STATUS_TERSEDIA],
-            ['P9-P16-001', $abdul->id, $p9->id, PartUnit::STATUS_DONE],
-            ['S01-P16-001', $budi->id, $s01->id, 'Good'],
-        ];
-
-        foreach ($multiSamples as $idx => [$sn, $mainMakerId, $prodId, $st]) {
-            $u16 = $this->upsertUnit($part16->id, $sn, $mainMakerId, $prodId, $st, null, now()->addMinutes($idx + 1));
-            foreach ($sevenComponents as $compPartId => $compMakerId) {
-                PartUnitComponent::updateOrCreate(
-                    ['part_unit_id' => $u16->id, 'component_part_id' => $compPartId],
-                    ['maker_id' => $compMakerId]
-                );
-            }
-        }
-
-        Cache::store('file')->forget(PartQueryService::KPI_CACHE_KEY);
+        Cache::store('file')->forget(PartQueryService::KPI_CACHE_PREFIX . 'all');
+        Cache::store('file')->forget(PartQueryService::KPI_CACHE_PREFIX . $p9->id);
+        Cache::store('file')->forget(PartQueryService::KPI_CACHE_PREFIX . $m01->id);
     }
 
     private function upsertUnit(
+        int $productId,
         int $partId,
-        string $serialNumber,
+        string $sn,
         ?int $makerId,
-        ?int $productId,
-        string $status,
         ?string $setCode,
-        \DateTimeInterface $eventAt
+        ?string $woNumber,
+        PartTahap $tahap,
+        ?PartPenanda $penanda,
+        \DateTimeInterface $occurredAt
     ): PartUnit {
         $unit = PartUnit::updateOrCreate(
-            ['part_id' => $partId, 'serial_number' => $serialNumber],
+            ['product_id' => $productId, 'part_id' => $partId, 'sn' => strtoupper($sn)],
             [
                 'maker_id' => $makerId,
-                'allocated_product_id' => $productId,
-                'status' => $status,
                 'set_code' => $setCode,
-                'last_event_at' => $eventAt,
+                'wo_number' => $woNumber,
+                'tahap' => $tahap,
+                'penanda' => $penanda,
+                'last_event_at' => $occurredAt,
             ]
         );
 
         if (!$unit->statusLogs()->exists()) {
             PartStatusLog::create([
-                'event_uuid' => (string) Str::uuid(),
                 'part_unit_id' => $unit->id,
-                'old_status' => null,
-                'new_status' => $status,
+                'tahap' => $tahap,
+                'penanda' => $penanda,
                 'set_code' => $setCode,
-                'changed_at' => $eventAt,
+                'wo_number' => $woNumber,
+                'occurred_at' => $occurredAt,
+                'source' => 'admin',
             ]);
         }
 
         return $unit;
-    }
-
-    private function upsertCompositeMakers(
-        int $partUnitId,
-        int $part9Id,
-        ?int $maker9Id,
-        int $part4Id,
-        ?int $maker4Id
-    ): void {
-        PartUnitComponent::updateOrCreate(
-            ['part_unit_id' => $partUnitId, 'component_part_id' => $part9Id],
-            ['maker_id' => $maker9Id]
-        );
-
-        PartUnitComponent::updateOrCreate(
-            ['part_unit_id' => $partUnitId, 'component_part_id' => $part4Id],
-            ['maker_id' => $maker4Id]
-        );
     }
 }

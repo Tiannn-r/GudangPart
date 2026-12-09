@@ -6,31 +6,35 @@ use App\Http\Controllers\GudangController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
-// Halaman utama Direktur / Pemantauan (tanpa menu Pengaturan & User)
+// Halaman utama Direktur (/, Read-Only)
 Route::get('/', [GudangController::class, 'index'])->name('gudang.index');
+Route::get('/parts/{part}/units', [GudangController::class, 'partUnitsJson'])->name('gudang.parts.units');
+Route::get('/part-units/{partUnit}', [GudangController::class, 'unitDetailJson'])->name('gudang.units.detail');
+Route::post('/refresh-fa', [GudangController::class, 'refreshFaData'])->name('gudang.refresh-fa');
 Route::get('/export-csv', [GudangController::class, 'exportCsv'])->name('gudang.export-csv');
-Route::get('/sets/{setCode}', [GudangController::class, 'showSet'])
-    ->where('setCode', '.*')
-    ->name('gudang.sets.show');
 
-// Login Admin (/admin/login)
+// Area Admin (/admin)
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('/login', [AdminAuthController::class, 'showLoginForm'])->name('login');
         Route::post('/login', [AdminAuthController::class, 'login'])->name('login.post');
     });
 
-    // Area Admin (/admin/*) dilindungi session auth
     Route::middleware('auth')->group(function () {
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
         Route::get('/', [GudangController::class, 'adminIndex'])->name('index');
+        Route::post('/refresh-fa', [GudangController::class, 'refreshFaData'])->name('refresh-fa');
         Route::post('/part-units', [GudangController::class, 'storeUnit'])->name('units.store');
         Route::post('/part-units/bulk-maker', [GudangController::class, 'bulkAssignMaker'])->name('bulk-maker');
-        Route::get('/maker-csv/template', [GudangController::class, 'downloadMakerCsv'])->name('maker-csv.download');
-        Route::post('/maker-csv/import', [GudangController::class, 'uploadMakerCsv'])->name('maker-csv.upload');
+        Route::get('/maker-export', [GudangController::class, 'exportMissingMakersXlsx'])->name('maker.export');
+        Route::post('/maker-import', [GudangController::class, 'uploadMakerFile'])->name('maker.import');
         Route::get('/import/template', [GudangController::class, 'downloadImportTemplate'])->name('import.template');
         Route::post('/import', [GudangController::class, 'importParts'])->name('import.store');
+
+        // Anomali & Riwayat Sinkronisasi FA
+        Route::get('/anomali', [GudangController::class, 'anomaliesIndex'])->name('anomalies.index');
+        Route::post('/anomali/{anomaly}/resolve', [GudangController::class, 'resolveAnomaly'])->name('anomalies.resolve');
 
         // Menu User
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\PartTahap;
 use App\Http\Controllers\Controller;
 use App\Models\PartUnit;
 use App\Models\Product;
@@ -21,18 +22,21 @@ class StockApiController extends Controller
      */
     public function available(Request $request): JsonResponse
     {
+        /** @var Product $product */
+        $product = $request->user();
         $perPage = min(200, max(1, (int) $request->integer('per_page', 50)));
 
         $query = PartUnit::query()
             ->with([
-                'part:id,part_code,name,is_composite',
+                'part:id,code,name,is_composite',
                 'maker:id,name',
             ])
-            ->where('status', PartUnit::STATUS_TERSEDIA)
-            ->whereNull('allocated_product_id');
+            ->where('product_id', $product->id)
+            ->where('tahap', PartTahap::Tersedia->value)
+            ->whereNull('penanda');
 
         if ($partCode = trim((string) $request->input('part_code', ''))) {
-            $query->whereHas('part', fn ($q) => $q->where('part_code', $partCode));
+            $query->whereHas('part', fn ($q) => $q->where('code', $partCode));
         }
 
         if ($makerId = $request->input('maker_id')) {
@@ -40,7 +44,7 @@ class StockApiController extends Controller
         }
 
         if ($sn = trim((string) $request->input('sn', ''))) {
-            $query->where('serial_number', 'like', $sn . '%');
+            $query->where('sn', 'like', strtoupper($sn) . '%');
         }
 
         $paginated = $query
@@ -51,10 +55,11 @@ class StockApiController extends Controller
             'ok' => true,
             'data' => collect($paginated->items())->map(fn (PartUnit $unit) => [
                 'id' => $unit->id,
-                'part_code' => $unit->part?->part_code,
+                'part_code' => $unit->part?->code,
                 'part_name' => $unit->part?->name,
-                'serial_number' => $unit->serial_number,
-                'status' => $unit->status,
+                'sn' => $unit->sn,
+                'tahap' => $unit->tahap?->value,
+                'penanda' => $unit->penanda?->value,
                 'maker' => $unit->maker ? [
                     'id' => $unit->maker->id,
                     'name' => $unit->maker->name,
@@ -73,6 +78,16 @@ class StockApiController extends Controller
      */
     public function allocate(Request $request): JsonResponse
     {
+        /** @var Product $product */
+        $product = $request->user();
+
+        if ($product->isFaPull()) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Produk {$product->code} menggunakan mode fa_pull dan menolak alokasi API.",
+            ], 409);
+        }
+
         $idempotencyKey = trim((string) $request->header('Idempotency-Key', ''));
         if ($idempotencyKey === '') {
             return response()->json([
@@ -88,9 +103,6 @@ class StockApiController extends Controller
             'serial_numbers' => ['required_if:mode,explicit', 'nullable', 'array', 'min:1', 'max:500'],
             'serial_numbers.*' => ['required', 'string', 'max:100'],
         ]);
-
-        /** @var Product $product */
-        $product = $request->user();
 
         $result = $this->allocationService->allocate($product, $idempotencyKey, $validated);
 
