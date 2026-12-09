@@ -293,9 +293,23 @@
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <form method="POST" action="{{ route('admin.maker.import') }}" enctype="multipart/form-data" class="space-y-3">
+            <form method="POST" action="{{ route('admin.maker.import') }}" enctype="multipart/form-data" class="space-y-3" x-data="{ fileName: '' }">
                 @csrf
-                <input type="file" name="maker_file" accept=".xlsx,.csv,.txt" required class="block w-full text-sm">
+                <label class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center transition-colors hover:border-slate-400 hover:bg-slate-100">
+                    <svg class="h-6 w-6 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15V3m0 0 4 4m-4-4-4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                    </svg>
+                    <span class="rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800">
+                        Pilih File (.xlsx / .csv)
+                    </span>
+                    <span class="text-xs text-slate-500" x-text="fileName || 'Belum ada file dipilih'"></span>
+                    <input type="file"
+                           name="maker_file"
+                           accept=".xlsx,.csv,.txt"
+                           required
+                           @change="fileName = $event.target.files[0]?.name || ''"
+                           class="sr-only">
+                </label>
                 <label class="inline-flex items-center gap-2 text-xs text-slate-700">
                     <input type="hidden" name="allow_overwrite" value="0">
                     <input type="checkbox" name="allow_overwrite" value="1" class="rounded border-slate-300">
@@ -322,9 +336,23 @@
                 <span class="font-medium text-slate-700">Template Standar Excel (.xlsx)</span>
                 <a href="{{ route('admin.import.template') }}" class="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-100">Unduh</a>
             </div>
-            <form method="POST" action="{{ route('admin.import.store') }}" enctype="multipart/form-data" class="space-y-3">
+            <form method="POST" action="{{ route('admin.import.store') }}" enctype="multipart/form-data" class="space-y-3" x-data="{ fileName: '' }">
                 @csrf
-                <input type="file" name="import_file" accept=".xlsx,.csv,.txt" required class="block w-full text-sm">
+                <label class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center transition-colors hover:border-slate-400 hover:bg-slate-100">
+                    <svg class="h-6 w-6 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15V3m0 0 4 4m-4-4-4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                    </svg>
+                    <span class="rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800">
+                        Pilih File (.xlsx / .csv)
+                    </span>
+                    <span class="text-xs text-slate-500" x-text="fileName || 'Belum ada file dipilih'"></span>
+                    <input type="file"
+                           name="import_file"
+                           accept=".xlsx,.csv,.txt"
+                           required
+                           @change="fileName = $event.target.files[0]?.name || ''"
+                           class="sr-only">
+                </label>
                 <div class="flex flex-wrap gap-4 text-xs text-slate-700">
                     <label class="inline-flex items-center gap-1.5">
                         <input type="hidden" name="update_existing" value="0">
