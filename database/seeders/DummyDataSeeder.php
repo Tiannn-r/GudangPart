@@ -89,14 +89,23 @@ class DummyDataSeeder extends Seeder
             ],
         ];
 
+        $setMakerVariants = [
+            [$abdul->id, $imel->id, $heni->id],
+            [$budi->id, $heni->id, $imel->id],
+            [$abdul->id, $budi->id, $imel->id],
+            [$imel->id, $abdul->id, $budi->id],
+            [$heni->id, $imel->id, $budi->id],
+        ];
+
         foreach ($sets as $i => $s) {
             $t = now()->subHours(12 - $i);
+            [$m15, $m9, $m4] = $setMakerVariants[$i % count($setMakerVariants)];
             $this->upsertUnit($p9->id, $part1->id, $s['sn1'], $budi->id, $s['set_code'], $s['wo'], $s['tahap'], $s['penanda'], $t);
             $this->upsertUnit($p9->id, $part12->id, $s['sn12'], $i % 2 === 0 ? $budi->id : null, $s['set_code'], $s['wo'], $s['tahap'], $s['penanda'], $t);
-            $u15 = $this->upsertUnit($p9->id, $part15->id, $s['sn15'], $abdul->id, $s['set_code'], $s['wo'], $s['tahap'], $s['penanda'], $t);
+            $u15 = $this->upsertUnit($p9->id, $part15->id, $s['sn15'], $m15, $s['set_code'], $s['wo'], $s['tahap'], $s['penanda'], $t);
 
-            PartUnitComponent::updateOrCreate(['part_unit_id' => $u15->id, 'component_part_id' => $part9->id], ['maker_id' => $imel->id]);
-            PartUnitComponent::updateOrCreate(['part_unit_id' => $u15->id, 'component_part_id' => $part4->id], ['maker_id' => $heni->id]);
+            PartUnitComponent::updateOrCreate(['part_unit_id' => $u15->id, 'component_part_id' => $part9->id], ['maker_id' => $m9]);
+            PartUnitComponent::updateOrCreate(['part_unit_id' => $u15->id, 'component_part_id' => $part4->id], ['maker_id' => $m4]);
         }
 
         // Unit Di Tray & Tersedia (termasuk tanpa maker)

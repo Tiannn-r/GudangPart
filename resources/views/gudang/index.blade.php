@@ -399,20 +399,27 @@
                             <th class="px-2.5 py-2">Tahap</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200">
-                        <template x-for="u in panelUnits" :key="u.id">
+                    <template x-for="u in panelUnits" :key="u.id">
+                        <tbody class="divide-y divide-slate-200 border-t border-slate-200">
                             <tr class="cursor-pointer hover:bg-slate-50" @click="openUnitDetail(u.id)">
                                 <td class="whitespace-nowrap px-2.5 py-2 font-mono font-medium text-slate-900 underline decoration-slate-300" x-text="u.sn"></td>
                                 <td class="px-2.5 py-2">
-                                    <span class="font-medium text-slate-800" x-text="u.maker || 'Belum ada'"></span>
-                                    <template x-if="u.components && u.components.length > 0">
-                                        <div class="mt-0.5 flex flex-wrap gap-1">
-                                            <template x-for="c in u.components" :key="c.code">
-                                                <span class="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px] text-slate-600"
-                                                      x-text="'Part ' + c.code + ': ' + (c.maker || '-')"></span>
-                                            </template>
-                                        </div>
-                                    </template>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="font-medium text-slate-800" x-text="u.maker || 'Belum ada'"></span>
+                                        <template x-if="u.components && u.components.length > 0">
+                                            <button type="button"
+                                                    @click.stop="togglePanelUnit(u.id)"
+                                                    :aria-expanded="!!expandedPanelUnits[u.id]"
+                                                    class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100">
+                                                <span x-text="u.components.length + ' Penyusun'"></span>
+                                                <svg class="h-3 w-3 text-slate-500 transition-transform duration-150"
+                                                     :class="expandedPanelUnits[u.id] ? 'rotate-180' : ''"
+                                                     viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                                                </svg>
+                                            </button>
+                                        </template>
+                                    </div>
                                 </td>
                                 <td class="px-2.5 py-2 font-mono text-[11px] text-slate-600">
                                     <div x-text="u.set_code || '-'"></div>
@@ -424,12 +431,30 @@
                                           x-text="u.tahap"></span>
                                 </td>
                             </tr>
-                        </template>
-                        <template x-if="panelUnits.length === 0">
-                            <tr>
-                                <td colspan="4" class="py-6 text-center text-slate-400">Tidak ada unit sesuai filter.</td>
+                            <tr x-show="u.components && u.components.length > 0 && !!expandedPanelUnits[u.id]"
+                                x-cloak
+                                class="bg-[#F8FAFC]">
+                                <td class="border-t border-slate-200"></td>
+                                <td colspan="3" class="border-t border-slate-200 px-2.5 py-2">
+                                    <div class="flex items-start gap-2">
+                                        <span class="shrink-0 pt-0.5 text-[11px] font-medium text-slate-500">Penyusun:</span>
+                                        <div class="grid w-fit grid-cols-2 gap-1 sm:grid-cols-4">
+                                            <template x-for="c in u.components" :key="c.code">
+                                                <span class="inline-flex items-center gap-1 whitespace-nowrap rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px]">
+                                                    <span class="font-semibold text-slate-800" x-text="'Part ' + c.code + ':'"></span>
+                                                    <span class="text-slate-600" x-text="c.maker || '-'"></span>
+                                                </span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </td>
                             </tr>
-                        </template>
+                        </tbody>
+                    </template>
+                    <tbody x-show="panelUnits.length === 0">
+                        <tr>
+                            <td colspan="4" class="py-6 text-center text-slate-400">Tidak ada unit sesuai filter.</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -554,6 +579,7 @@
     function directorBoard(config) {
         return {
             expandedParts: {},
+            expandedPanelUnits: {},
             panelOpen: false,
             panelLoading: false,
             panelPartId: null,
@@ -570,6 +596,10 @@
 
             togglePart(partId) {
                 this.expandedParts[partId] = !this.expandedParts[partId];
+            },
+
+            togglePanelUnit(unitId) {
+                this.expandedPanelUnits[unitId] = !this.expandedPanelUnits[unitId];
             },
 
             openPartPanel(partId) {
