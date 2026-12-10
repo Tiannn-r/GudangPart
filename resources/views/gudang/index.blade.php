@@ -45,7 +45,8 @@
     activeTahap: {{ \Illuminate\Support\Js::from($filters['tahap'] ?? '') }},
     activePenanda: {{ \Illuminate\Support\Js::from($filters['penanda'] ?? '') }},
     activeSearch: {{ \Illuminate\Support\Js::from($filters['q'] ?? '') }}
-})">
+})"
+     @keydown.escape.window="if (unitModalOpen) { unitModalOpen = false } else if (panelOpen) { panelOpen = false }">
     {{-- Page Heading & Toolbar --}}
     <div class="mb-6 space-y-4">
         <form id="director-filter-form" method="GET" action="{{ route('gudang.index') }}">
@@ -313,7 +314,20 @@
         </div>
     </div>
 
-    {{-- SN Sidebar (Independen: buka/tutup hanya lewat tombol Lihat & X) --}}
+    {{-- Backdrop Blur untuk SN Sidebar (click di luar menutup slide kanan) --}}
+    <div x-show="panelOpen"
+         x-cloak
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         @click="panelOpen = false"
+         class="fixed inset-0 z-30 bg-ink-primary/40 backdrop-blur-sm"
+         aria-hidden="true"></div>
+
+    {{-- SN Sidebar --}}
     <div x-show="panelOpen"
          x-cloak
          x-transition:enter="transition ease-out duration-200"
