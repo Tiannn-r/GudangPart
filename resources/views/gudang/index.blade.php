@@ -28,6 +28,17 @@
         ['label' => 'Siap Kirim', 'value' => 'Siap Kirim'],
         ['label' => 'Dikirim', 'value' => 'Dikirim'],
     ];
+
+    $stageDotColors = [
+        'Tersedia' => 'bg-stage-tersedia-dot',
+        'Di Tray' => 'bg-stage-ditray-dot',
+        'Dirakit' => 'bg-stage-dirakit-dot',
+        'TF1' => 'bg-stage-tf1-dot',
+        'TF2' => 'bg-stage-tf2-dot',
+        'Receipts' => 'bg-stage-receipts-dot',
+        'Siap Kirim' => 'bg-stage-siapkirim-dot',
+        'Dikirim' => 'bg-stage-dikirim-dot',
+    ];
 @endphp
 
 <div x-data="directorBoard({
@@ -126,8 +137,8 @@
     </div>
 
     {{-- Interactive KPI Strip: 8 Tahap --}}
-    <section class="mb-5" aria-label="Ringkasan Tahap">
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+    <section class="mb-6" aria-label="Ringkasan Tahap">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
             @foreach ($stages as $stage)
                 @php
                     $isActive = ($filters['tahap'] ?? '') === $stage->value;
@@ -136,11 +147,12 @@
                     $count = $kpis['stages'][$stage->value] ?? 0;
                 @endphp
                 <a href="{{ route('gudang.index', array_filter($toggled, fn ($v) => $v !== '')) }}"
-                   class="rounded-lg border p-3 transition-colors {{ $isActive ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white hover:border-slate-300' }}">
-                    <span class="block text-[11px] font-medium {{ $isActive ? 'text-slate-300' : 'text-slate-500' }}">
-                        {{ $stage->value }}
+                   class="rounded-card border p-3.5 card-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 {{ $isActive ? 'border-brand-600 bg-brand-50 ring-2 ring-brand-600/20' : 'border-border-hairline bg-surface-card shadow-soft hover:border-border-strong' }}">
+                    <span class="flex items-center gap-1.5 text-caption font-medium {{ $isActive ? 'text-brand-700' : 'text-ink-secondary' }}">
+                        <span class="h-2 w-2 shrink-0 rounded-full {{ $stageDotColors[$stage->value] ?? 'bg-ink-muted' }}" aria-hidden="true"></span>
+                        <span class="truncate">{{ $stage->value }}</span>
                     </span>
-                    <span class="mt-1 block text-xl font-semibold tabular-nums {{ $isActive ? 'text-white' : 'text-slate-900' }}">
+                    <span class="mt-1.5 block text-section-title font-bold tabular-nums {{ $isActive ? 'text-brand-700' : 'text-ink-primary' }}">
                         {{ number_format($count) }}
                     </span>
                 </a>
@@ -148,11 +160,111 @@
         </div>
     </section>
 
-    {{-- Main Table: Produk | Part | Tersedia | Di tray | Dirakit | TF 1 | TF 2 | Receipts | Siap Kirim | Dikirim --}}
-    <div class="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    {{-- Card Grid per Part --}}
+    @if ($partSummaries->isEmpty())
+        <x-empty-state title="Belum ada data part." />
+    @else
+        @php
+            $groupedSummaries = $rawProductFilter === 'all'
+                ? $partSummaries->groupBy(fn ($row) => $row['part']->product?->name ?? 'Lainnya')
+                : collect(['' => $partSummaries]);
+        @endphp
+
+        <div class="space-y-8">
+            @foreach ($groupedSummaries as $groupName => $groupRows)
+                <section class="space-y-4">
+                    @if ($groupName !== '')
+                        <x-section-header :title="$groupName" tone="brand">
+                            <x-slot:icon>
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                                </svg>
+                            </x-slot:icon>
+                        </x-section-header>
+                    @endif
+
+                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                        @foreach ($groupRows as $row)
+                            @php
+                                /** @var \App\Models\Part $part */
+                                $part = $row['part'];
+                                $totalUnits = (int) ($row['total_units'] ?? 0);
+                                $inSetCount = (int) ($row['in_set_count'] ?? 0);
+                                $progressPct = $totalUnits > 0 ? min(100, (int) round(($inSetCount / $totalUnits) * 100)) : 0;
+                            @endphp
+                            <div role="button"
+                                 tabindex="0"
+                                 @click="openPartPanel({{ $part->id }})"
+                                 @keydown.enter.prevent="openPartPanel({{ $part->id }})"
+                                 @keydown.space.prevent="openPartPanel({{ $part->id }})"
+                                 class="flex cursor-pointer flex-col justify-between rounded-card border border-border-hairline bg-surface-card p-5 shadow-soft card-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 {{ $totalUnits === 0 ? 'bg-surface-muted/40' : '' }}">
+                                <div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="grid h-10 w-10 shrink-0 place-content-center rounded-control bg-brand-50 text-label font-bold text-brand-700">
+                                            {{ $part->product?->code }}
+                                        </span>
+                                        <h2 class="text-card-title text-ink-primary">
+                                            {{ $part->product?->code }} - Part {{ $part->code }}
+                                        </h2>
+                                    </div>
+
+                                    @if ($totalUnits === 0)
+                                        <div class="my-6 rounded-control border border-dashed border-border-hairline bg-surface-page px-4 py-6 text-center text-body text-ink-secondary">
+                                            Belum ada unit
+                                        </div>
+                                    @else
+                                        <div class="mt-4 space-y-2">
+                                            <div class="flex items-center justify-between text-caption">
+                                                <span class="text-ink-secondary">Total Part</span>
+                                                <span class="text-label font-semibold tabular-nums text-ink-primary">{{ number_format($totalUnits) }}</span>
+                                            </div>
+                                            <div class="flex items-center justify-between text-caption">
+                                                <span class="text-ink-secondary">Masuk Set</span>
+                                                <span class="text-label font-semibold tabular-nums text-ink-primary">{{ number_format($inSetCount) }}</span>
+                                            </div>
+                                            <div class="h-1.5 w-full overflow-hidden rounded-pill bg-surface-muted" aria-hidden="true">
+                                                <div class="h-full rounded-pill bg-brand-600 transition-all duration-200" style="width: {{ $progressPct }}%"></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                            @foreach ($stageColumns as $col)
+                                                @php $cnt = $row['tahap_counts'][$col['value']] ?? 0; @endphp
+                                                <div class="rounded-control border border-border-hairline bg-surface-page px-2.5 py-2">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="h-2 w-2 shrink-0 rounded-full {{ $stageDotColors[$col['value']] ?? 'bg-ink-muted' }}" aria-hidden="true"></span>
+                                                        <span class="truncate text-caption text-ink-secondary">{{ $col['label'] }}</span>
+                                                    </div>
+                                                    <div class="mt-0.5 text-label font-semibold tabular-nums text-ink-primary">
+                                                        {{ number_format($cnt) }}
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+
+                                <div class="mt-5 flex items-center justify-end border-t border-border-hairline pt-4">
+                                    <x-button type="button" variant="primary" size="sm" @click.stop="openPartPanel({{ $part->id }})">
+                                        <span>Lihat</span>
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                                        </svg>
+                                    </x-button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endforeach
+        </div>
+    @endif
+
+    {{-- Main Table (Disimpan tersembunyi agar tidak ada data yang hilang) --}}
+    <div class="hidden overflow-hidden rounded-card border border-border-hairline bg-surface-card" aria-hidden="true">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead class="bg-slate-50 text-xs font-medium text-slate-600">
+            <table class="min-w-full divide-y divide-border-hairline text-left text-body">
+                <thead class="bg-surface-muted text-caption font-medium text-ink-secondary">
                     <tr>
                         <th class="px-3 py-2.5">Produk</th>
                         <th class="px-3 py-2.5">Part</th>
@@ -162,36 +274,36 @@
                         <th class="px-3 py-2.5 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 bg-white">
+                <tbody class="divide-y divide-border-hairline bg-surface-card">
                     @forelse ($partSummaries as $row)
                         @php
                             /** @var \App\Models\Part $part */
                             $part = $row['part'];
                         @endphp
-                        <tr class="cursor-pointer hover:bg-slate-50" @click="openPartPanel({{ $part->id }})">
-                            <td class="whitespace-nowrap px-3 py-3 text-xs font-semibold text-slate-700">
+                        <tr class="cursor-pointer hover:bg-surface-page" @click="openPartPanel({{ $part->id }})">
+                            <td class="whitespace-nowrap px-3 py-3 text-caption font-semibold text-ink-secondary">
                                 {{ $part->product?->code }}
                             </td>
-                            <td class="whitespace-nowrap px-3 py-3 font-medium text-slate-900">
+                            <td class="whitespace-nowrap px-3 py-3 font-medium text-ink-primary">
                                 Part {{ $part->code }}
                             </td>
                             @foreach ($stageColumns as $col)
                                 @php $cnt = $row['tahap_counts'][$col['value']] ?? 0; @endphp
-                                <td class="whitespace-nowrap px-3 py-3 text-center text-xs tabular-nums {{ $cnt > 0 ? 'font-semibold text-slate-900' : 'text-slate-400' }}">
+                                <td class="whitespace-nowrap px-3 py-3 text-center text-caption tabular-nums {{ $cnt > 0 ? 'font-semibold text-ink-primary' : 'text-ink-muted' }}">
                                     {{ number_format($cnt) }}
                                 </td>
                             @endforeach
                             <td class="whitespace-nowrap px-3 py-3 text-right">
                                 <button type="button"
                                         @click.stop="openPartPanel({{ $part->id }})"
-                                        class="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                                        class="cursor-pointer rounded border border-border-strong bg-surface-card px-2.5 py-1 text-caption font-medium text-ink-secondary hover:bg-surface-muted">
                                     Lihat
                                 </button>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="px-4 py-8 text-center text-sm text-slate-500">
+                            <td colspan="11" class="px-4 py-8 text-center text-body text-ink-secondary">
                                 Belum ada data part.
                             </td>
                         </tr>
