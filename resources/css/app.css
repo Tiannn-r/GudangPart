@@ -1,15 +1,203 @@
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    /* Typography */
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-mono: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-mono: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Brand Ramp (Crimson NKRI) */
+    --color-brand-50: #FEF2F2;
+    --color-brand-100: #FEE2E2;
+    --color-brand-200: #FECACA;
+    --color-brand-500: #DC2626;
+    --color-brand-600: #B91C1C;
+    --color-brand-700: #991B1B;
+
+    /* Neutral Surfaces & Text */
+    --color-surface-page: #F8F9FB;
+    --color-surface-card: #FFFFFF;
+    --color-surface-muted: #F3F4F6;
+    --color-border-hairline: #E5E7EB;
+    --color-border-strong: #D1D5DB;
+    --color-ink-primary: #111827;
+    --color-ink-secondary: #4B5563;
+    --color-ink-muted: #6B7280;
+
+    /* Semantic Colors */
+    --color-success-50: #F0FDF4;
+    --color-success-200: #BBF7D0;
+    --color-success-600: #16A34A;
+    --color-success-700: #15803D;
+
+    --color-warning-50: #FFFBEB;
+    --color-warning-200: #FDE68A;
+    --color-warning-600: #D97706;
+    --color-warning-700: #B45309;
+
+    --color-danger-50: #FEF2F2;
+    --color-danger-200: #FECACA;
+    --color-danger-600: #DC2626;
+    --color-danger-700: #B91C1C;
+
+    --color-info-50: #EFF6FF;
+    --color-info-200: #BFDBFE;
+    --color-info-600: #2563EB;
+    --color-info-700: #1D4ED8;
+
+    /* 8 Stage Colors */
+    --color-stage-tersedia-dot: #94A3B8;
+    --color-stage-tersedia-bg: #F8FAFC;
+    --color-stage-tersedia-text: #334155;
+    --color-stage-tersedia-border: #E2E8F0;
+
+    --color-stage-ditray-dot: #60A5FA;
+    --color-stage-ditray-bg: #EFF6FF;
+    --color-stage-ditray-text: #1D4ED8;
+    --color-stage-ditray-border: #BFDBFE;
+
+    --color-stage-dirakit-dot: #3B82F6;
+    --color-stage-dirakit-bg: #EFF6FF;
+    --color-stage-dirakit-text: #1D4ED8;
+    --color-stage-dirakit-border: #BFDBFE;
+
+    --color-stage-tf1-dot: #8B5CF6;
+    --color-stage-tf1-bg: #F5F3FF;
+    --color-stage-tf1-text: #6D28D9;
+    --color-stage-tf1-border: #DDD6FE;
+
+    --color-stage-tf2-dot: #A78BFA;
+    --color-stage-tf2-bg: #F5F3FF;
+    --color-stage-tf2-text: #6D28D9;
+    --color-stage-tf2-border: #DDD6FE;
+
+    --color-stage-receipts-dot: #14B8A6;
+    --color-stage-receipts-bg: #F0FDFA;
+    --color-stage-receipts-text: #0F766E;
+    --color-stage-receipts-border: #99F6E4;
+
+    --color-stage-siapkirim-dot: #84CC16;
+    --color-stage-siapkirim-bg: #F7FEE7;
+    --color-stage-siapkirim-text: #4D7C0F;
+    --color-stage-siapkirim-border: #D9F99D;
+
+    --color-stage-dikirim-dot: #16A34A;
+    --color-stage-dikirim-bg: #F0FDF4;
+    --color-stage-dikirim-text: #15803D;
+    --color-stage-dikirim-border: #BBF7D0;
+
+    /* 3 Marker Colors */
+    --color-marker-hold-bg: #FFFBEB;
+    --color-marker-hold-text: #B45309;
+    --color-marker-hold-border: #FDE68A;
+
+    --color-marker-rework-bg: #FFF7ED;
+    --color-marker-rework-text: #C2410C;
+    --color-marker-rework-border: #FED7AA;
+
+    --color-marker-scrap-bg: #FFF1F2;
+    --color-marker-scrap-text: #9F1239;
+    --color-marker-scrap-border: #FECDD3;
+
+    /* Radii */
+    --radius-control: 0.75rem;
+    --radius-card: 1rem;
+    --radius-pill: 9999px;
+
+    /* Shadows */
+    --shadow-soft: 0 1px 2px 0 rgb(17 24 39 / 0.04), 0 1px 3px 0 rgb(17 24 39 / 0.05);
+    --shadow-hover-lift: 0 8px 20px -4px rgb(17 24 39 / 0.08), 0 2px 6px -1px rgb(17 24 39 / 0.04);
+
+    /* Transitions */
+    --duration-fast: 120ms;
+    --duration-base: 200ms;
+}
+
+@layer base {
+    body {
+        background-color: var(--color-surface-page);
+        color: var(--color-ink-primary);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
 }
 
 .font-mono {
     font-variant-numeric: tabular-nums;
+}
+
+.text-page-title {
+    font-size: 1.75rem;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.text-section-title {
+    font-size: 1.125rem;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.text-card-title {
+    font-size: 1rem;
+    line-height: 1.4;
+    font-weight: 600;
+}
+
+.text-label {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    font-weight: 500;
+}
+
+.text-body {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-weight: 400;
+}
+
+.text-caption {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    font-weight: 400;
+}
+
+.card-lift {
+    transition: transform var(--duration-base) ease, box-shadow var(--duration-base) ease, border-color var(--duration-fast) ease;
+}
+
+.card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover-lift);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .card-lift:hover {
+        transform: none;
+    }
 }

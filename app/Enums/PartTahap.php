@@ -41,14 +41,14 @@ enum PartTahap: string
     public function badgeClasses(): string
     {
         return match ($this) {
-            self::Tersedia => 'border-slate-200 bg-slate-100 text-slate-700',
-            self::DiTray => 'border-sky-200 bg-sky-50 text-sky-700',
-            self::Dirakit => 'border-indigo-200 bg-indigo-50 text-indigo-700',
-            self::TF1 => 'border-violet-200 bg-violet-50 text-violet-700',
-            self::TF2 => 'border-cyan-200 bg-cyan-50 text-cyan-700',
-            self::Receipts => 'border-teal-200 bg-teal-50 text-teal-700',
-            self::SiapKirim => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-            self::Dikirim => 'border-green-300 bg-green-100 text-green-900',
+            self::Tersedia => 'border-stage-tersedia-border bg-stage-tersedia-bg text-stage-tersedia-text',
+            self::DiTray => 'border-stage-ditray-border bg-stage-ditray-bg text-stage-ditray-text',
+            self::Dirakit => 'border-stage-dirakit-border bg-stage-dirakit-bg text-stage-dirakit-text',
+            self::TF1 => 'border-stage-tf1-border bg-stage-tf1-bg text-stage-tf1-text',
+            self::TF2 => 'border-stage-tf2-border bg-stage-tf2-bg text-stage-tf2-text',
+            self::Receipts => 'border-stage-receipts-border bg-stage-receipts-bg text-stage-receipts-text',
+            self::SiapKirim => 'border-stage-siapkirim-border bg-stage-siapkirim-bg text-stage-siapkirim-text',
+            self::Dikirim => 'border-stage-dikirim-border bg-stage-dikirim-bg text-stage-dikirim-text',
         };
     }
 }
