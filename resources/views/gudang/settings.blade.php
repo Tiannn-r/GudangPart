@@ -4,103 +4,134 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="flex items-center justify-between">
-        <h1 class="text-lg font-semibold text-slate-900">Pengaturan Master</h1>
-        <a href="{{ route('admin.index') }}"
-           class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-page-title text-ink-primary">Pengaturan Master</h1>
+        <x-button variant="secondary" size="sm" :href="route('admin.index')">
             Kembali
-        </a>
+        </x-button>
     </div>
 
     @if (session('new_token_plain'))
-        <div class="rounded-lg border border-emerald-300 bg-emerald-50 p-4">
-            <p class="text-xs font-semibold text-emerald-900">
+        <x-alert variant="success">
+            <p class="text-label font-semibold">
                 Token API baru untuk {{ session('new_token_product') }}:
             </p>
-            <code class="mt-1.5 block select-all rounded border border-emerald-200 bg-white px-3 py-2 font-mono text-xs text-slate-900">
+            <code class="mt-2 block select-all rounded-control border border-success-200 bg-surface-card px-3.5 py-2.5 font-mono text-caption text-ink-primary">
                 {{ session('new_token_plain') }}
             </code>
-        </div>
+        </x-alert>
     @endif
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {{-- 1. Daftar Maker --}}
-        <section class="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 class="mb-3 text-sm font-semibold text-slate-900">Daftar Maker</h2>
+        <x-card>
+            <x-section-header title="Daftar Maker" tone="brand" class="mb-4">
+                <x-slot:icon>
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.118a7.5 7.5 0 0 1 15 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.5-1.632Z" />
+                    </svg>
+                </x-slot:icon>
+            </x-section-header>
 
-            <form method="POST" action="{{ route('admin.settings.makers.store') }}" class="mb-4 flex gap-2">
+            <form method="POST" action="{{ route('admin.settings.makers.store') }}" class="mb-4 flex flex-wrap gap-2">
                 @csrf
-                <input type="text" name="name" required placeholder="Nama maker (Abdul)" class="flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-xs">
-                <input type="text" name="notes" placeholder="Bagian" class="w-32 rounded-md border border-slate-300 px-3 py-1.5 text-xs">
-                <button type="submit" class="cursor-pointer rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">Tambah</button>
+                <div class="min-w-40 flex-1">
+                    <x-input size="sm" type="text" name="name" required placeholder="Nama maker (Abdul)" />
+                </div>
+                <div class="w-32">
+                    <x-input size="sm" type="text" name="notes" placeholder="Bagian" />
+                </div>
+                <x-button type="submit" variant="primary" size="sm">Tambah</x-button>
             </form>
 
-            <div class="divide-y divide-slate-200 border-t border-slate-200">
+            <div class="divide-y divide-border-hairline border-t border-border-hairline">
                 @forelse ($makers as $maker)
-                    <div class="flex items-center justify-between gap-2 py-2 text-xs">
-                        <form method="POST" action="{{ route('admin.settings.makers.update', $maker) }}" class="flex flex-1 items-center gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                        <form method="POST" action="{{ route('admin.settings.makers.update', $maker) }}" class="flex flex-1 flex-wrap items-center gap-2">
                             @csrf
                             @method('PUT')
-                            <input type="text" name="name" value="{{ $maker->name }}" required class="w-36 rounded border border-slate-200 px-2 py-1 text-slate-900">
-                            <input type="text" name="notes" value="{{ $maker->notes }}" placeholder="Bagian" class="flex-1 rounded border border-slate-200 px-2 py-1 text-slate-600">
-                            <span class="tabular-nums text-slate-400">{{ $maker->part_units_count }}</span>
-                            <button type="submit" class="cursor-pointer rounded border border-slate-300 px-2 py-1 font-medium text-slate-700 hover:bg-slate-50">Simpan</button>
+                            <div class="w-36">
+                                <x-input size="sm" type="text" name="name" :value="$maker->name" required />
+                            </div>
+                            <div class="min-w-28 flex-1">
+                                <x-input size="sm" type="text" name="notes" :value="$maker->notes" placeholder="Bagian" />
+                            </div>
+                            <span class="px-1 text-caption font-medium tabular-nums text-ink-muted">{{ $maker->part_units_count }}</span>
+                            <x-button type="submit" variant="secondary" size="sm">Simpan</x-button>
                         </form>
                         <form method="POST" action="{{ route('admin.settings.makers.destroy', $maker) }}">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="cursor-pointer rounded border border-red-200 px-2 py-1 font-medium text-red-600 hover:bg-red-50">Hapus</button>
+                            <x-button type="submit" variant="danger" size="sm">Hapus</x-button>
                         </form>
                     </div>
                 @empty
-                    <p class="py-4 text-xs text-slate-500">Belum ada maker.</p>
+                    <p class="py-4 text-body text-ink-secondary">Belum ada maker.</p>
                 @endforelse
             </div>
-        </section>
+        </x-card>
 
         {{-- 2. Produk & Token API --}}
-        <section class="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 class="mb-3 text-sm font-semibold text-slate-900">Produk &amp; Token API</h2>
+        <x-card>
+            <x-section-header title="Produk & Token API" tone="info" class="mb-4">
+                <x-slot:icon>
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1 1 21.75 8.25Z" />
+                    </svg>
+                </x-slot:icon>
+            </x-section-header>
 
             <form method="POST" action="{{ route('admin.settings.products.store') }}" class="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-12">
                 @csrf
-                <input type="text" name="code" required placeholder="Kode" class="sm:col-span-2 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs uppercase">
-                <input type="text" name="name" required placeholder="Nama produk" class="sm:col-span-4 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs">
-                <select name="sync_mode" class="sm:col-span-3 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs">
-                    @foreach ($syncModes as $mode)
-                        <option value="{{ $mode->value }}">{{ $mode->value }}</option>
-                    @endforeach
-                </select>
-                <input type="text" name="fa_connection" placeholder="fa_conn" class="sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-xs">
-                <button type="submit" class="sm:col-span-1 cursor-pointer rounded-md bg-slate-900 px-2 py-1.5 text-xs font-medium text-white hover:bg-slate-800">+</button>
+                <div class="sm:col-span-2">
+                    <x-input size="sm" type="text" name="code" required placeholder="Kode" class="uppercase" />
+                </div>
+                <div class="sm:col-span-4">
+                    <x-input size="sm" type="text" name="name" required placeholder="Nama produk" />
+                </div>
+                <div class="sm:col-span-3">
+                    <x-select size="sm" name="sync_mode">
+                        @foreach ($syncModes as $mode)
+                            <option value="{{ $mode->value }}">{{ $mode->value }}</option>
+                        @endforeach
+                    </x-select>
+                </div>
+                <div class="sm:col-span-2">
+                    <x-input size="sm" type="text" name="fa_connection" placeholder="fa_conn" />
+                </div>
+                <div class="sm:col-span-1">
+                    <x-button type="submit" variant="primary" size="sm" class="w-full" aria-label="Tambah Produk">+</x-button>
+                </div>
             </form>
 
-            <div class="space-y-3 border-t border-slate-200 pt-3">
+            <div class="space-y-3 border-t border-border-hairline pt-4">
                 @foreach ($products as $product)
-                    <div class="rounded-md border border-slate-200 p-3">
+                    <div class="rounded-control border border-border-hairline bg-surface-page p-3.5">
                         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                            <div class="text-xs">
-                                <span class="font-semibold text-slate-900">{{ $product->code }}</span>
-                                <span class="ml-1 text-slate-600">{{ $product->name }}</span>
-                                <span class="ml-1.5 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">{{ $product->sync_mode->value }}</span>
+                            <div class="flex flex-wrap items-center gap-2 text-label">
+                                <span class="font-semibold text-ink-primary">{{ $product->code }}</span>
+                                <span class="text-ink-secondary">{{ $product->name }}</span>
+                                <x-badge kind="neutral">{{ $product->sync_mode->value }}</x-badge>
                             </div>
 
-                            <form method="POST" action="{{ route('admin.settings.products.tokens.store', $product) }}" class="flex items-center gap-1.5">
+                            <form method="POST" action="{{ route('admin.settings.products.tokens.store', $product) }}" class="flex items-center gap-2">
                                 @csrf
-                                <input type="text" name="token_name" placeholder="Nama token" class="w-24 rounded border border-slate-300 px-2 py-1 text-xs">
-                                <button type="submit" class="cursor-pointer rounded bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700">Buat Token</button>
+                                <div class="w-28">
+                                    <x-input size="sm" type="text" name="token_name" placeholder="Nama token" />
+                                </div>
+                                <x-button type="submit" variant="primary" size="sm">Buat Token</x-button>
                             </form>
                         </div>
 
                         @if ($product->tokens->isNotEmpty())
-                            <div class="space-y-1 border-t border-slate-100 pt-2">
+                            <div class="space-y-1.5 border-t border-border-hairline pt-2.5">
                                 @foreach ($product->tokens as $token)
-                                    <div class="flex items-center justify-between text-xs text-slate-600">
-                                        <span>{{ $token->name }} <span class="text-slate-400">· {{ $token->created_at?->format('d/m/y H:i') }}</span></span>
+                                    <div class="flex items-center justify-between text-caption text-ink-secondary">
+                                        <span>{{ $token->name }} <span class="text-ink-muted">· {{ $token->created_at?->format('d/m/y H:i') }}</span></span>
                                         <form method="POST" action="{{ route('admin.settings.products.tokens.destroy', [$product, $token->id]) }}">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="cursor-pointer text-red-600 hover:underline">Cabut</button>
+                                            <button type="submit" class="cursor-pointer font-medium text-danger-700 hover:underline">Cabut</button>
                                         </form>
                                     </div>
                                 @endforeach
@@ -109,52 +140,58 @@
                     </div>
                 @endforeach
             </div>
-        </section>
+        </x-card>
     </div>
 
     {{-- 3. Katalog Part & Resep Gabungan --}}
-    <section class="rounded-lg border border-slate-200 bg-white p-4" x-data="{ newIsComposite: false }">
-        <h2 class="mb-3 text-sm font-semibold text-slate-900">Katalog Part &amp; Resep Gabungan</h2>
+    <x-card x-data="{ newIsComposite: false }">
+        <x-section-header title="Katalog Part & Resep Gabungan" tone="success" class="mb-4">
+            <x-slot:icon>
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75 2.25 12l4.179 2.25m0-4.5 5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0 4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0-5.571 3-5.571-3" />
+                </svg>
+            </x-slot:icon>
+        </x-section-header>
 
-        <form method="POST" action="{{ route('admin.settings.parts.store') }}" class="mb-4 rounded-md border border-slate-200 bg-slate-50 p-3">
+        <form method="POST" action="{{ route('admin.settings.parts.store') }}" class="mb-5 rounded-control border border-border-hairline bg-surface-page p-4">
             @csrf
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
+            <div class="grid grid-cols-1 items-center gap-2.5 sm:grid-cols-12">
                 <div class="sm:col-span-2">
-                    <select name="product_id" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                    <x-select size="sm" name="product_id">
                         @foreach ($products as $prod)
                             <option value="{{ $prod->id }}">{{ $prod->code }}</option>
                         @endforeach
-                    </select>
+                    </x-select>
                 </div>
                 <div class="sm:col-span-2">
-                    <input type="text" name="code" required placeholder="Kode (15)" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                    <x-input size="sm" type="text" name="code" required placeholder="Kode (15)" />
                 </div>
                 <div class="sm:col-span-3">
-                    <input type="text" name="name" required placeholder="Nama part" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                    <x-input size="sm" type="text" name="name" required placeholder="Nama part" />
                 </div>
                 <div class="sm:col-span-2">
-                    <select name="role" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                    <x-select size="sm" name="role">
                         <option value="main">main</option>
                         <option value="component">component</option>
-                    </select>
+                    </x-select>
                 </div>
                 <div class="flex items-center sm:col-span-1">
-                    <label class="inline-flex items-center gap-1 text-xs text-slate-700">
-                        <input type="checkbox" name="is_composite" value="1" x-model="newIsComposite" class="rounded border-slate-300">
-                        Gabung
+                    <label class="inline-flex cursor-pointer items-center gap-1.5 text-caption font-medium text-ink-primary">
+                        <input type="checkbox" name="is_composite" value="1" x-model="newIsComposite" class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
+                        <span>Gabung</span>
                     </label>
                 </div>
                 <div class="sm:col-span-2">
-                    <button type="submit" class="w-full cursor-pointer rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">Tambah</button>
+                    <x-button type="submit" variant="primary" size="sm" class="w-full">Tambah</x-button>
                 </div>
             </div>
 
-            <div x-show="newIsComposite" x-cloak class="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-2.5 text-xs">
-                <span class="font-medium text-slate-600">Penyusun:</span>
+            <div x-show="newIsComposite" x-cloak class="mt-3 flex flex-wrap items-center gap-3 border-t border-border-hairline pt-3 text-caption">
+                <span class="font-medium text-ink-secondary">Penyusun:</span>
                 @foreach ($componentOptions as $opt)
-                    <label class="inline-flex items-center gap-1 text-slate-700">
-                        <input type="checkbox" name="component_ids[]" value="{{ $opt->id }}" class="rounded border-slate-300">
-                        {{ $opt->product?->code }} Part {{ $opt->code }}
+                    <label class="inline-flex cursor-pointer items-center gap-1.5 text-ink-primary">
+                        <input type="checkbox" name="component_ids[]" value="{{ $opt->id }}" class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
+                        <span>{{ $opt->product?->code }} Part {{ $opt->code }}</span>
                     </label>
                 @endforeach
             </div>
@@ -167,62 +204,59 @@
             </form>
         @endforeach
 
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                <thead class="bg-slate-50 font-medium text-slate-600">
-                    <tr>
-                        <th class="w-20 px-3 py-2.5">Produk</th>
-                        <th class="w-20 px-3 py-2.5">Kode</th>
-                        <th class="min-w-[160px] px-3 py-2.5">Nama Part</th>
-                        <th class="w-28 px-3 py-2.5">Peran</th>
-                        <th class="w-20 px-3 py-2.5 text-center">Gabung</th>
-                        <th class="min-w-[200px] px-3 py-2.5">Penyusun</th>
-                        <th class="w-20 px-3 py-2.5 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200 bg-white">
-                    @foreach ($parts as $part)
-                        @php
-                            $selectedCompIds = $part->componentParts->pluck('id')->all();
-                            $formId = 'part-form-' . $part->id;
-                        @endphp
-                        <tr x-data="{ role: '{{ $part->role }}', isComposite: {{ $part->is_composite ? 'true' : 'false' }} }" class="hover:bg-slate-50">
-                            <td class="px-3 py-2 font-semibold text-slate-700">{{ $part->product?->code }}</td>
-                            <td class="px-3 py-2">
-                                <input type="text" form="{{ $formId }}" name="code" value="{{ $part->code }}" required class="w-full rounded border border-slate-200 px-2 py-1 font-medium">
-                            </td>
-                            <td class="px-3 py-2">
-                                <input type="text" form="{{ $formId }}" name="name" value="{{ $part->name }}" required class="w-full rounded border border-slate-200 px-2 py-1">
-                            </td>
-                            <td class="px-3 py-2">
-                                <select form="{{ $formId }}" name="role" x-model="role" class="w-full rounded border border-slate-200 bg-white px-2 py-1">
-                                    <option value="main">main</option>
-                                    <option value="component">component</option>
-                                </select>
-                            </td>
-                            <td class="px-3 py-2 text-center">
-                                <input type="hidden" form="{{ $formId }}" name="is_composite" value="0">
-                                <input type="checkbox" form="{{ $formId }}" name="is_composite" value="1" x-model="isComposite" :disabled="role !== 'main'" class="rounded border-slate-300">
-                            </td>
-                            <td class="px-3 py-2">
-                                <div x-show="role === 'main' && isComposite" x-cloak class="flex flex-wrap gap-2">
-                                    @foreach ($componentOptions->where('product_id', $part->product_id)->where('id', '!=', $part->id) as $opt)
-                                        <label class="inline-flex cursor-pointer items-center gap-1 text-slate-700">
-                                            <input type="checkbox" form="{{ $formId }}" name="component_ids[]" value="{{ $opt->id }}" @checked(in_array($opt->id, $selectedCompIds, true)) class="rounded border-slate-300">
-                                            <span>Part {{ $opt->code }}</span>
-                                        </label>
-                                    @endforeach
-                                </div>
-                                <span x-show="role !== 'main' || !isComposite" class="text-slate-400">-</span>
-                            </td>
-                            <td class="px-3 py-2 text-right">
-                                <button type="submit" form="{{ $formId }}" class="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100">Simpan</button>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </section>
+        <x-table>
+            <x-slot:head>
+                <tr>
+                    <th class="px-4 py-3">Produk</th>
+                    <th class="px-4 py-3">Kode</th>
+                    <th class="px-4 py-3">Nama Part</th>
+                    <th class="px-4 py-3">Peran</th>
+                    <th class="px-4 py-3 text-center">Gabung</th>
+                    <th class="px-4 py-3">Penyusun</th>
+                    <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+            </x-slot:head>
+
+            @foreach ($parts as $part)
+                @php
+                    $selectedCompIds = $part->componentParts->pluck('id')->all();
+                    $formId = 'part-form-' . $part->id;
+                @endphp
+                <tr x-data="{ role: '{{ $part->role }}', isComposite: {{ $part->is_composite ? 'true' : 'false' }} }" class="transition-colors hover:bg-surface-page">
+                    <td class="whitespace-nowrap px-4 py-3 text-label font-semibold text-ink-primary">{{ $part->product?->code }}</td>
+                    <td class="w-24 px-4 py-3">
+                        <x-input size="sm" type="text" form="{{ $formId }}" name="code" :value="$part->code" required class="font-medium" />
+                    </td>
+                    <td class="px-4 py-3">
+                        <x-input size="sm" type="text" form="{{ $formId }}" name="name" :value="$part->name" required />
+                    </td>
+                    <td class="w-36 px-4 py-3">
+                        <x-select size="sm" form="{{ $formId }}" name="role" x-model="role">
+                            <option value="main">main</option>
+                            <option value="component">component</option>
+                        </x-select>
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <input type="hidden" form="{{ $formId }}" name="is_composite" value="0">
+                        <input type="checkbox" form="{{ $formId }}" name="is_composite" value="1" x-model="isComposite" :disabled="role !== 'main'" class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
+                    </td>
+                    <td class="px-4 py-3">
+                        <div x-show="role === 'main' && isComposite" x-cloak class="flex flex-wrap gap-2.5">
+                            @foreach ($componentOptions->where('product_id', $part->product_id)->where('id', '!=', $part->id) as $opt)
+                                <label class="inline-flex cursor-pointer items-center gap-1.5 text-caption text-ink-primary">
+                                    <input type="checkbox" form="{{ $formId }}" name="component_ids[]" value="{{ $opt->id }}" @checked(in_array($opt->id, $selectedCompIds, true)) class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
+                                    <span>Part {{ $opt->code }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <span x-show="role !== 'main' || !isComposite" class="text-caption text-ink-muted">-</span>
+                    </td>
+                    <td class="whitespace-nowrap px-4 py-3 text-right">
+                        <x-button type="submit" variant="secondary" size="sm" form="{{ $formId }}">Simpan</x-button>
+                    </td>
+                </tr>
+            @endforeach
+        </x-table>
+    </x-card>
 </div>
 @endsection
