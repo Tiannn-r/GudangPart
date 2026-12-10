@@ -3,7 +3,7 @@
 Panduan standar antarmuka **Gudang Part** (selaras dengan Portal NKRI & Final Assembly).
 
 ## 1. Design Tokens (`resources/css/app.css` `@theme`)
-- **Font:** `Plus Jakarta Sans` (self-hosted via `@fontsource/plus-jakarta-sans` 400/500/600/700). Angka tabel & SN menggunakan `tabular-nums`.
+- **Font:** `Roboto` (self-hosted via `@fontsource/roboto` 400/500/700/900, selaras dengan Final Assembly). Angka tabel & SN menggunakan `tabular-nums`.
 - **Brand (Crimson NKRI):** `brand-50` (`#FEF2F2`), `brand-100` (`#FEE2E2`), `brand-200` (`#FECACA`), `brand-600` (`#B91C1C`), `brand-700` (`#991B1B`).
   - *Aturan:* Hanya untuk aksi utama, nav/filter aktif, progress bar, dan focus ring.
 - **Neutral:** `surface-page` (`#F8F9FB`), `surface-card` (`#FFFFFF`), `surface-muted` (`#F3F4F6`), `border-hairline` (`#E5E7EB`), `ink-primary` (`#111827`), `ink-secondary` (`#4B5563`), `ink-muted` (`#6B7280`).
