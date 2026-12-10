@@ -4,15 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Masuk Admin - Gudang Part</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('images/gudang-part-logo.jpeg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/gudang-part-logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen items-center justify-center bg-surface-page px-4 py-8 text-ink-primary antialiased">
     <x-card class="w-full max-w-sm">
         <div class="mb-6 flex items-center gap-3">
-            <img src="{{ asset('images/gudang-part-logo.jpeg') }}"
+            <img src="{{ asset('images/gudang-part-logo.png') }}"
                  alt="Logo Gudang Part"
-                 class="h-11 w-11 shrink-0 rounded-control border border-border-hairline object-cover">
+                 class="h-11 w-11 shrink-0 object-contain">
             <div>
                 <h1 class="text-card-title text-ink-primary">Admin Gudang Part</h1>
                 <p class="text-caption text-ink-secondary">Masuk untuk mengelola data</p>

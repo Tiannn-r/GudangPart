@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Gudang Part')</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('images/gudang-part-logo.jpeg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/gudang-part-logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-surface-page text-ink-primary antialiased">
@@ -19,9 +19,9 @@
         {{-- Mobile Top Bar --}}
         <header class="flex items-center justify-between border-b border-border-hairline bg-surface-card px-4 py-3 lg:hidden">
             <a href="{{ route('admin.index') }}" class="flex items-center gap-2.5">
-                <img src="{{ asset('images/gudang-part-logo.jpeg') }}"
+                <img src="{{ asset('images/gudang-part-logo.png') }}"
                      alt="Logo Gudang Part"
-                     class="h-10 w-10 shrink-0 rounded-control border border-border-hairline object-cover">
+                     class="h-10 w-10 shrink-0 object-contain">
                 <div class="leading-tight">
                     <span class="block text-label font-bold tracking-tight text-ink-primary">GUDANG PART</span>
                     <span class="block text-caption font-medium tracking-wider text-ink-muted uppercase">Admin</span>
@@ -58,9 +58,9 @@
                 {{-- Brand Header --}}
                 <div class="flex items-center justify-between gap-2 px-1 py-1">
                     <a href="{{ route('admin.index') }}" class="flex items-center gap-3 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30">
-                        <img src="{{ asset('images/gudang-part-logo.jpeg') }}"
+                        <img src="{{ asset('images/gudang-part-logo.png') }}"
                              alt="Logo Gudang Part"
-                             class="h-11 w-11 shrink-0 rounded-control border border-border-hairline object-cover">
+                             class="h-11 w-11 shrink-0 object-contain">
                         <div class="leading-tight">
                             <span class="block text-card-title font-bold tracking-tight text-ink-primary">GUDANG PART</span>
                             <span class="block text-caption font-medium tracking-wider text-ink-muted uppercase">Pemantauan Part</span>
@@ -210,9 +210,9 @@
             <div class="flex items-center gap-3">
                 <a href="{{ route('gudang.index') }}"
                    class="flex items-center gap-3 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30">
-                    <img src="{{ asset('images/gudang-part-logo.jpeg') }}"
+                    <img src="{{ asset('images/gudang-part-logo.png') }}"
                          alt="Logo Gudang Part"
-                         class="h-11 w-11 shrink-0 rounded-control border border-border-hairline object-cover">
+                         class="h-11 w-11 shrink-0 object-contain">
                     <div class="leading-tight">
                         <span class="block text-card-title font-bold tracking-tight text-ink-primary">GUDANG PART</span>
                         <span class="block text-caption font-medium tracking-wider text-ink-muted uppercase">Pemantauan Part &amp; Maker</span>
