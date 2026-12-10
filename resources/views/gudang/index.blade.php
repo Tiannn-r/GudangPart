@@ -35,9 +35,9 @@
     activePenanda: {{ \Illuminate\Support\Js::from($filters['penanda'] ?? '') }},
     activeSearch: {{ \Illuminate\Support\Js::from($filters['q'] ?? '') }}
 })">
-    {{-- Single-Row Toolbar --}}
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
-        <form method="GET" action="{{ route('gudang.index') }}" class="flex flex-1 flex-wrap items-center gap-2">
+    {{-- Page Heading & Toolbar --}}
+    <div class="mb-6 space-y-4">
+        <form id="director-filter-form" method="GET" action="{{ route('gudang.index') }}">
             @if (!empty($filters['tahap']))
                 <input type="hidden" name="tahap" value="{{ $filters['tahap'] }}">
             @endif
@@ -45,66 +45,83 @@
                 <input type="hidden" name="penanda" value="{{ $filters['penanda'] }}">
             @endif
 
-            <div class="min-w-[220px] flex-1">
-                <input type="text"
-                       name="q"
-                       value="{{ $filters['q'] ?? '' }}"
-                       placeholder="Cari SN, Set, WO, Maker..."
-                       aria-label="Cari SN, Set, WO, atau Maker"
-                       class="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-700">
-            </div>
+            {{-- Heading Row: Title left, Search pill right --}}
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <h1 class="text-page-title text-ink-primary">Daftar Part</h1>
 
-            <div>
-                <select name="product_id"
-                        onchange="this.form.submit()"
-                        aria-label="Pilih Produk"
-                        class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-slate-700 focus:outline-none">
+                <div class="flex w-full items-center gap-2 sm:w-auto sm:min-w-80">
+                    <x-search-input
+                        name="q"
+                        :value="$filters['q'] ?? ''"
+                        placeholder="Cari SN, Set, WO, Maker..."
+                        aria-label="Cari SN, Set, WO, atau Maker"
+                    />
+                    <x-button type="submit" variant="primary" class="shrink-0">
+                        <span>Cari</span>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                        </svg>
+                    </x-button>
+                </div>
+            </div>
+        </form>
+
+        {{-- Controls Row --}}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <x-select name="product_id"
+                          form="director-filter-form"
+                          shape="pill"
+                          onchange="this.form.submit()"
+                          aria-label="Pilih Produk">
                     @foreach ($products as $prod)
                         <option value="{{ $prod->id }}" @selected((string) $rawProductFilter === (string) $prod->id)>
                             {{ $prod->name }}
                         </option>
                     @endforeach
                     <option value="all" @selected($rawProductFilter === 'all')>Semua Produk</option>
-                </select>
+                </x-select>
+
+                @if (!empty($filters['q']) || !empty($filters['tahap']) || !empty($filters['penanda']))
+                    <x-button variant="secondary" :href="route('gudang.index', ['product_id' => $rawProductFilter])">
+                        Reset
+                    </x-button>
+                @endif
             </div>
 
-            <button type="submit"
-                    class="cursor-pointer rounded-md bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-slate-800">
-                Cari
-            </button>
+            <div class="flex flex-wrap items-center gap-2.5">
+                @php
+                    $syncTime = $lastSyncRun?->finished_at ? $lastSyncRun->finished_at->timezone('Asia/Jakarta')->format('H:i') . ' WIB' : '-';
+                @endphp
+                <span class="inline-flex h-11 items-center gap-2 rounded-pill border border-border-hairline bg-surface-card px-4 text-caption text-ink-secondary shadow-soft">
+                    <span class="h-2 w-2 rounded-full {{ $syncTime === '-' ? 'bg-ink-muted' : 'bg-success-600' }}" aria-hidden="true"></span>
+                    <span>Sync:</span>
+                    <strong class="font-semibold text-ink-primary">{{ $syncTime }}</strong>
+                </span>
 
-            @if (!empty($filters['q']) || !empty($filters['tahap']) || !empty($filters['penanda']))
-                <a href="{{ route('gudang.index', ['product_id' => $rawProductFilter]) }}"
-                   class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
-                    Reset
-                </a>
-            @endif
-        </form>
+                <form method="POST"
+                      action="{{ route('gudang.refresh-fa') }}"
+                      class="inline"
+                      x-data="{ refreshing: false }"
+                      @submit="if (refreshing) { $event.preventDefault(); } else { refreshing = true; }">
+                    @csrf
+                    <input type="hidden" name="product_id" value="{{ $activeProductId }}">
+                    <x-button type="submit" variant="secondary" ::disabled="refreshing">
+                        <svg x-show="!refreshing" class="h-4 w-4 text-ink-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
+                        </svg>
+                        <x-spinner x-show="refreshing" x-cloak class="text-brand-600" />
+                        <span>Perbarui Data</span>
+                    </x-button>
+                </form>
 
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs text-slate-500">
-                Sync:
-                <strong class="font-medium text-slate-700">
-                    {{ $lastSyncRun?->finished_at ? $lastSyncRun->finished_at->timezone('Asia/Jakarta')->format('H:i') . ' WIB' : '-' }}
-                </strong>
-            </span>
-
-            <form method="POST" action="{{ route('gudang.refresh-fa') }}" class="inline">
-                @csrf
-                <input type="hidden" name="product_id" value="{{ $activeProductId }}">
-                <button type="submit"
-                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                    <svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
+                <x-button variant="secondary" :href="route('gudang.export-csv', $exportParams)">
+                    <svg class="h-4 w-4 text-ink-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                     </svg>
-                    Perbarui Data
-                </button>
-            </form>
-
-            <a href="{{ route('gudang.export-csv', $exportParams) }}"
-               class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                Ekspor CSV
-            </a>
+                    <span>Ekspor CSV</span>
+                </x-button>
+            </div>
         </div>
     </div>
 

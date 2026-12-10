@@ -4,108 +4,103 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Gudang Part')</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>
-        [x-cloak] { display: none !important; }
-    </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+<body class="min-h-screen bg-surface-page text-ink-primary antialiased">
 @php
     $isAdminArea = request()->routeIs('admin.*') && !request()->routeIs('admin.login');
 @endphp
 
-<header class="border-b border-slate-200 bg-white">
-    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-2.5">
-            <a href="{{ route($isAdminArea ? 'admin.index' : 'gudang.index') }}" class="flex items-center gap-2 text-slate-900">
-                <span class="grid size-8 place-content-center rounded-md bg-slate-900 text-white">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m3.3 7 8.7 5 8.7-5M12 22V12" />
-                    </svg>
-                </span>
-                <span class="text-sm font-bold tracking-wider text-slate-900">GUDANG PART</span>
+<header class="border-b border-border-hairline bg-surface-card">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <div class="flex items-center gap-3">
+            <a href="{{ route($isAdminArea ? 'admin.index' : 'gudang.index') }}"
+               class="flex items-center gap-3 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30">
+                <img src="{{ asset('images/gudang-part-logo.jpeg') }}"
+                     alt="Logo Gudang Part"
+                     class="h-11 w-11 shrink-0 rounded-control border border-border-hairline object-cover">
+                <div class="leading-tight">
+                    <span class="block text-card-title font-bold tracking-tight text-ink-primary">GUDANG PART</span>
+                    <span class="block text-caption font-medium tracking-wider text-ink-muted uppercase">Pemantauan Part &amp; Maker</span>
+                </div>
             </a>
 
             @if ($isAdminArea)
-                <span class="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">Admin</span>
+                <x-badge kind="status" value="info">Admin</x-badge>
             @else
-                <span class="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Read-Only</span>
+                <x-badge kind="neutral">Read-Only</x-badge>
             @endif
         </div>
 
         @if ($isAdminArea)
-            <nav class="flex flex-wrap items-center gap-1" aria-label="Navigasi Admin">
-                <a href="{{ route('admin.index') }}"
-                   class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors {{ request()->routeIs('admin.index') ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+            <nav class="flex flex-wrap items-center gap-1.5" aria-label="Navigasi Admin">
+                <x-nav-pill :href="route('admin.index')" :active="request()->routeIs('admin.index')">
                     Dashboard
-                </a>
-                <a href="{{ route('admin.anomalies.index') }}"
-                   class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors {{ request()->routeIs('admin.anomalies.*') ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+                </x-nav-pill>
+                <x-nav-pill :href="route('admin.anomalies.index')" :active="request()->routeIs('admin.anomalies.*')">
                     Anomali FA
-                </a>
-                <a href="{{ route('admin.users.index') }}"
-                   class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+                </x-nav-pill>
+                <x-nav-pill :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
                     User
-                </a>
-                <a href="{{ route('admin.settings.index') }}"
-                   class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors {{ request()->routeIs('admin.settings.*') ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+                </x-nav-pill>
+                <x-nav-pill :href="route('admin.settings.index')" :active="request()->routeIs('admin.settings.*')">
                     Pengaturan
-                </a>
-                <a href="{{ route('gudang.index') }}"
-                   class="rounded-md px-2.5 py-1.5 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+                </x-nav-pill>
+                <x-nav-pill :href="route('gudang.index')">
                     Lihat
-                </a>
+                </x-nav-pill>
                 <form method="POST" action="{{ route('admin.logout') }}" class="inline">
                     @csrf
-                    <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50">
+                    <x-button type="submit" variant="danger" size="sm">
                         Keluar
-                    </button>
+                    </x-button>
                 </form>
             </nav>
         @else
-            <a href="{{ route('admin.index') }}" class="text-xs font-medium text-slate-500 hover:text-slate-800">
-                Admin
-            </a>
+            <x-nav-pill :href="route('admin.index')" class="border border-border-hairline bg-surface-card shadow-soft">
+                <span class="grid h-6 w-6 place-content-center rounded-pill bg-brand-50 text-brand-600" aria-hidden="true">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.118a7.5 7.5 0 0 1 15 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.5-1.632Z" />
+                    </svg>
+                </span>
+                <span>Admin</span>
+            </x-nav-pill>
         @endif
     </div>
 </header>
 
-<main class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+<main class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
     @if (session('success'))
-        <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
+        <x-alert variant="success" class="mb-5">
             {{ session('success') }}
-        </div>
+        </x-alert>
     @endif
 
     @if (session('error'))
-        <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-900">
+        <x-alert variant="error" class="mb-5">
             {{ session('error') }}
-        </div>
+        </x-alert>
     @endif
 
     @if ($errors->any())
-        <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-900">
+        <x-alert variant="error" class="mb-5">
             <ul class="list-inside list-disc space-y-0.5">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
-        </div>
+        </x-alert>
     @endif
 
     @if (session('csv_errors'))
-        <div class="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+        <x-alert variant="warning" class="mb-5">
             <p class="font-medium">Catatan baris:</p>
-            <ul class="mt-1 list-inside list-disc space-y-0.5 text-xs">
+            <ul class="mt-1 list-inside list-disc space-y-0.5 text-caption">
                 @foreach (session('csv_errors') as $csvError)
                     <li>{{ $csvError }}</li>
                 @endforeach
             </ul>
-        </div>
+        </x-alert>
     @endif
 
     @yield('content')
