@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Gudang Part')</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/gudang-part-logo.jpeg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-surface-page text-ink-primary antialiased">

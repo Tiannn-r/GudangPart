@@ -29,15 +29,15 @@
         ['label' => 'Dikirim', 'value' => 'Dikirim'],
     ];
 
-    $stageDotColors = [
-        'Tersedia' => 'bg-stage-tersedia-dot',
-        'Di Tray' => 'bg-stage-ditray-dot',
-        'Dirakit' => 'bg-stage-dirakit-dot',
-        'TF1' => 'bg-stage-tf1-dot',
-        'TF2' => 'bg-stage-tf2-dot',
-        'Receipts' => 'bg-stage-receipts-dot',
-        'Siap Kirim' => 'bg-stage-siapkirim-dot',
-        'Dikirim' => 'bg-stage-dikirim-dot',
+    $stageTileClasses = [
+        'Tersedia' => 'border-stage-tersedia-border bg-stage-tersedia-bg text-stage-tersedia-text',
+        'Di Tray' => 'border-stage-ditray-border bg-stage-ditray-bg text-stage-ditray-text',
+        'Dirakit' => 'border-stage-dirakit-border bg-stage-dirakit-bg text-stage-dirakit-text',
+        'TF1' => 'border-stage-tf1-border bg-stage-tf1-bg text-stage-tf1-text',
+        'TF2' => 'border-stage-tf2-border bg-stage-tf2-bg text-stage-tf2-text',
+        'Receipts' => 'border-stage-receipts-border bg-stage-receipts-bg text-stage-receipts-text',
+        'Siap Kirim' => 'border-stage-siapkirim-border bg-stage-siapkirim-bg text-stage-siapkirim-text',
+        'Dikirim' => 'border-stage-dikirim-border bg-stage-dikirim-bg text-stage-dikirim-text',
     ];
 @endphp
 
@@ -148,12 +148,11 @@
                     $count = $kpis['stages'][$stage->value] ?? 0;
                 @endphp
                 <a href="{{ route('gudang.index', array_filter($toggled, fn ($v) => $v !== '')) }}"
-                   class="rounded-card border p-3.5 card-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 {{ $isActive ? 'border-brand-600 bg-brand-50 ring-2 ring-brand-600/20' : 'border-border-hairline bg-surface-card shadow-soft hover:border-border-strong' }}">
-                    <span class="flex items-center gap-1.5 text-caption font-medium {{ $isActive ? 'text-brand-700' : 'text-ink-secondary' }}">
-                        <span class="h-2 w-2 shrink-0 rounded-full {{ $stageDotColors[$stage->value] ?? 'bg-ink-muted' }}" aria-hidden="true"></span>
-                        <span class="truncate">{{ $stage->value }}</span>
+                   class="rounded-card border p-3.5 text-center card-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 {{ $isActive ? 'border-brand-600 bg-brand-50 text-brand-700 ring-2 ring-brand-600/20' : ($stageTileClasses[$stage->value] ?? 'border-border-hairline bg-surface-card text-ink-primary') . ' shadow-soft' }}">
+                    <span class="block text-caption font-semibold">
+                        {{ $stage->value }}
                     </span>
-                    <span class="mt-1.5 block text-section-title font-bold tabular-nums {{ $isActive ? 'text-brand-700' : 'text-ink-primary' }}">
+                    <span class="mt-1 block text-section-title font-bold tabular-nums">
                         {{ number_format($count) }}
                     </span>
                 </a>
@@ -231,12 +230,9 @@
                                         <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                                             @foreach ($stageColumns as $col)
                                                 @php $cnt = $row['tahap_counts'][$col['value']] ?? 0; @endphp
-                                                <div class="rounded-control border border-border-hairline bg-surface-page px-2.5 py-2">
-                                                    <div class="flex items-center gap-1.5">
-                                                        <span class="h-2 w-2 shrink-0 rounded-full {{ $stageDotColors[$col['value']] ?? 'bg-ink-muted' }}" aria-hidden="true"></span>
-                                                        <span class="truncate text-caption text-ink-secondary">{{ $col['label'] }}</span>
-                                                    </div>
-                                                    <div class="mt-0.5 text-label font-semibold tabular-nums text-ink-primary">
+                                                <div class="rounded-control border px-2 py-2 text-center {{ $stageTileClasses[$col['value']] ?? 'border-border-hairline bg-surface-page text-ink-primary' }}">
+                                                    <div class="text-caption font-medium">{{ $col['label'] }}</div>
+                                                    <div class="mt-0.5 text-label font-bold tabular-nums">
                                                         {{ number_format($cnt) }}
                                                     </div>
                                                 </div>
