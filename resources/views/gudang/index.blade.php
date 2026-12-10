@@ -316,18 +316,24 @@
     {{-- SN Sidebar (Independen: buka/tutup hanya lewat tombol Lihat & X) --}}
     <div x-show="panelOpen"
          x-cloak
-         class="fixed inset-y-0 right-0 z-40 flex h-full w-full max-w-3xl flex-col border-l border-slate-200 bg-white shadow-xl">
-        <div class="flex items-start justify-between border-b border-slate-200 px-5 py-4">
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="translate-x-full"
+         x-transition:enter-end="translate-x-0"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="translate-x-0"
+         x-transition:leave-end="translate-x-full"
+         class="fixed inset-y-0 right-0 z-40 flex h-full w-full max-w-3xl flex-col border-l border-border-hairline bg-surface-card shadow-hover-lift">
+        <div class="flex items-start justify-between border-b border-border-hairline px-6 py-5">
             <div>
-                <h2 class="text-base font-semibold text-slate-900"
-                    x-text="panelPart ? (panelPart.product_code + ' · Part ' + panelPart.code) : 'Detail Part'"></h2>
+                <h2 class="text-section-title text-ink-primary"
+                    x-text="panelPart ? (panelPart.product_code + ' - Part ' + panelPart.code) : 'Detail Part'"></h2>
                 <template x-if="panelPart && panelPart.recipe && panelPart.recipe.length > 0">
-                    <p class="mt-1 text-xs text-slate-500">
+                    <p class="mt-1 text-caption text-ink-secondary">
                         Penyusun:
                         <template x-for="(r, idx) in panelPart.recipe" :key="r.code">
                             <span>
                                 <span x-show="idx > 0"> · </span>
-                                <span class="font-medium text-slate-700" x-text="'Part ' + r.code"></span>
+                                <span class="font-semibold text-ink-primary" x-text="'Part ' + r.code"></span>
                                 <span x-text="r.makers.length ? ' (' + r.makers.join(', ') + ')' : ' (-)'"></span>
                             </span>
                         </template>
@@ -335,93 +341,109 @@
                 </template>
             </div>
 
-            <button type="button" @click="panelOpen = false" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup Sidebar">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+            <button type="button"
+                    @click="panelOpen = false"
+                    class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30"
+                    aria-label="Tutup Sidebar">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
         {{-- Filter Internal Panel --}}
-        <div class="grid grid-cols-1 gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3 sm:grid-cols-12">
+        <div class="grid grid-cols-1 gap-2.5 border-b border-border-hairline bg-surface-page px-6 py-3.5 sm:grid-cols-12">
             <div class="sm:col-span-6">
-                <input type="text"
-                       x-model="panelSearch"
-                       @keydown.enter.prevent="loadPanelPage(1)"
-                       placeholder="Cari SN, WO, Maker..."
-                       class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                <x-search-input
+                    size="sm"
+                    x-model="panelSearch"
+                    @keydown.enter.prevent="loadPanelPage(1)"
+                    placeholder="Cari SN, WO, Maker..."
+                />
             </div>
             <div class="sm:col-span-4">
-                <select x-model="panelTahap" @change="loadPanelPage(1)" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                <x-select size="sm" x-model="panelTahap" @change="loadPanelPage(1)">
                     <option value="">Semua Tahap</option>
                     @foreach ($stages as $st)
                         <option value="{{ $st->value }}">{{ $st->value }}</option>
                     @endforeach
-                </select>
+                </x-select>
             </div>
             <div class="sm:col-span-2">
-                <button type="button" @click="loadPanelPage(1)" class="w-full cursor-pointer rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
+                <x-button type="button" variant="primary" size="sm" class="w-full" @click="loadPanelPage(1)">
                     Cari
-                </button>
+                </x-button>
             </div>
         </div>
 
         {{-- Tabel Unit SN: SN/PN | Maker | Set | WO | Tahap --}}
-        <div class="flex-1 overflow-y-auto px-5 py-3">
-            <div x-show="panelLoading" class="py-8 text-center text-xs text-slate-500">Memuat data unit...</div>
+        <div class="flex-1 overflow-y-auto px-6 py-4">
+            <div x-show="panelLoading" class="py-2">
+                <x-skeleton :rows="6" />
+            </div>
 
-            <table x-show="!panelLoading" class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                <thead class="bg-slate-50 font-medium text-slate-600">
+            <div x-show="!panelLoading && panelError" x-cloak class="py-2">
+                <x-alert variant="error">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <span>Gagal memuat data unit.</span>
+                        <x-button type="button" variant="secondary" size="sm" @click="loadPanelPage(panelPagination.current_page)">
+                            Coba Lagi
+                        </x-button>
+                    </div>
+                </x-alert>
+            </div>
+
+            <div x-show="!panelLoading && !panelError && panelUnits.length === 0" x-cloak>
+                <x-empty-state title="Tidak ada unit sesuai filter." />
+            </div>
+
+            <table x-show="!panelLoading && !panelError && panelUnits.length > 0" class="min-w-full divide-y divide-border-hairline text-left text-body">
+                <thead class="sticky top-0 z-10 bg-surface-page text-caption font-medium text-ink-secondary">
                     <tr>
-                        <th class="px-2.5 py-2">SN/PN</th>
-                        <th class="px-2.5 py-2">Maker</th>
-                        <th class="px-2.5 py-2">Set</th>
-                        <th class="px-2.5 py-2">WO</th>
-                        <th class="px-2.5 py-2">Tahap</th>
+                        <th class="px-3 py-3">SN/PN</th>
+                        <th class="px-3 py-3">Maker</th>
+                        <th class="px-3 py-3">Set</th>
+                        <th class="px-3 py-3">WO</th>
+                        <th class="px-3 py-3">Tahap</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200">
+                <tbody class="divide-y divide-border-hairline bg-surface-card">
                     <template x-for="u in panelUnits" :key="u.id">
-                        <tr class="cursor-pointer hover:bg-slate-50" @click="openUnitDetail(u.id)">
-                            <td class="whitespace-nowrap px-2.5 py-2.5 font-mono font-medium text-slate-900 underline decoration-slate-300" x-text="u.sn"></td>
-                            <td class="px-2.5 py-2.5">
-                                <span class="font-medium text-slate-800" x-text="u.maker || 'Belum ada'"></span>
-                            </td>
-                            <td class="whitespace-nowrap px-2.5 py-2.5 font-mono text-[11px] tabular-nums text-slate-700" x-text="u.set_sequence || '-'"></td>
-                            <td class="whitespace-nowrap px-2.5 py-2.5 font-mono text-[11px] text-slate-600" x-text="u.wo_number || '-'"></td>
-                            <td class="whitespace-nowrap px-2.5 py-2.5">
-                                <span class="inline-flex rounded border px-1.5 py-0.5 text-[11px] font-medium"
+                        <tr class="cursor-pointer transition-colors hover:bg-surface-page" @click="openUnitDetail(u.id)">
+                            <td class="whitespace-nowrap px-3 py-3.5 font-mono text-label font-semibold text-ink-primary underline decoration-border-strong underline-offset-2" x-text="u.sn"></td>
+                            <td class="px-3 py-3.5 text-label text-ink-primary" x-text="u.maker || 'Belum ada'"></td>
+                            <td class="whitespace-nowrap px-3 py-3.5 font-mono text-caption tabular-nums text-ink-secondary" x-text="u.set_sequence || '-'"></td>
+                            <td class="whitespace-nowrap px-3 py-3.5 font-mono text-caption text-ink-secondary" x-text="u.wo_number || '-'"></td>
+                            <td class="whitespace-nowrap px-3 py-3.5">
+                                <span class="inline-flex items-center rounded-pill border px-2.5 py-0.5 text-caption font-medium"
                                       :class="u.tahap_classes"
                                       x-text="u.tahap"></span>
                             </td>
                         </tr>
                     </template>
                 </tbody>
-                <tbody x-show="panelUnits.length === 0">
-                    <tr>
-                        <td colspan="5" class="py-6 text-center text-slate-400">Tidak ada unit sesuai filter.</td>
-                    </tr>
-                </tbody>
             </table>
         </div>
 
         {{-- Pagination Panel (25 rows/page) --}}
-        <div class="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-5 py-3 text-xs text-slate-600">
+        <div class="flex items-center justify-between border-t border-border-hairline bg-surface-page px-6 py-3.5 text-caption text-ink-secondary">
             <span>
-                Halaman <strong x-text="panelPagination.current_page"></strong> / <strong x-text="panelPagination.last_page"></strong>
+                Halaman <strong class="font-semibold text-ink-primary" x-text="panelPagination.current_page"></strong> / <strong class="font-semibold text-ink-primary" x-text="panelPagination.last_page"></strong>
                 (<span x-text="panelPagination.total"></span> unit)
             </span>
-            <div class="flex gap-1.5">
-                <button type="button"
-                        @click="loadPanelPage(panelPagination.current_page - 1)"
-                        :disabled="panelPagination.current_page <= 1"
-                        class="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 disabled:cursor-not-allowed disabled:opacity-40">
+            <div class="flex gap-2">
+                <x-button type="button"
+                          variant="secondary"
+                          size="sm"
+                          @click="loadPanelPage(panelPagination.current_page - 1)"
+                          ::disabled="panelPagination.current_page <= 1">
                     Sebelumnya
-                </button>
-                <button type="button"
-                        @click="loadPanelPage(panelPagination.current_page + 1)"
-                        :disabled="panelPagination.current_page >= panelPagination.last_page"
-                        class="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 disabled:cursor-not-allowed disabled:opacity-40">
+                </x-button>
+                <x-button type="button"
+                          variant="secondary"
+                          size="sm"
+                          @click="loadPanelPage(panelPagination.current_page + 1)"
+                          ::disabled="panelPagination.current_page >= panelPagination.last_page">
                     Berikutnya
-                </button>
+                </x-button>
             </div>
         </div>
     </div>
@@ -429,94 +451,116 @@
     {{-- Card Detail Part / SN (Center dengan backdrop blur, tetap independen dari sidebar) --}}
     <div x-show="unitModalOpen"
          x-cloak
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
          @click.self="unitModalOpen = false"
-         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-        <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 shadow-xl">
-        <div class="mb-4 flex items-start justify-between">
-            <div>
-                <p class="text-xs font-medium text-slate-500" x-text="unitDetail ? (unitDetail.unit.product_code + ' · Part ' + unitDetail.unit.part_code) : ''"></p>
-                <h3 class="font-mono text-lg font-semibold text-slate-900" x-text="unitDetail ? unitDetail.unit.sn : 'Memuat...'"></h3>
-            </div>
-            <button type="button" @click="unitModalOpen = false" class="cursor-pointer text-slate-400 hover:text-slate-700" aria-label="Tutup Kartu">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-            </button>
-        </div>
-
-        <div x-show="unitLoading" class="py-6 text-center text-xs text-slate-500">Memuat detail unit...</div>
-
-        <template x-if="!unitLoading && unitDetail">
-            <div class="space-y-4">
-                <div class="grid grid-cols-2 gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-4">
-                    <div>
-                        <span class="block text-slate-500">Maker</span>
-                        <span class="font-semibold text-slate-900" x-text="unitDetail.unit.maker || 'Belum ada'"></span>
-                    </div>
-                    <div>
-                        <span class="block text-slate-500">Set</span>
-                        <span class="font-mono font-medium text-slate-900" x-text="unitDetail.unit.set_sequence || '-'"></span>
-                    </div>
-                    <div>
-                        <span class="block text-slate-500">WO</span>
-                        <span class="font-mono font-medium text-slate-900" x-text="unitDetail.unit.wo_number || '-'"></span>
-                    </div>
-                    <div>
-                        <span class="block text-slate-500">Tahap</span>
-                        <span class="inline-flex rounded border px-1.5 py-0.5 text-[11px] font-medium"
-                              :class="unitDetail.unit.tahap_classes"
-                              x-text="unitDetail.unit.tahap"></span>
-                    </div>
-                </div>
-
-                <template x-if="unitDetail.unit.components && unitDetail.unit.components.length > 0">
-                    <div>
-                        <h4 class="mb-2 text-xs font-semibold text-slate-700">Penyusun</h4>
-                        <div class="flex flex-wrap gap-1.5">
-                            <template x-for="comp in unitDetail.unit.components" :key="comp.code">
-                                <span class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs">
-                                    <span class="font-semibold text-slate-800" x-text="'Part ' + comp.code + ':'"></span>
-                                    <span class="text-slate-600" x-text="comp.maker || '-'"></span>
-                                </span>
-                            </template>
-                        </div>
-                    </div>
-                </template>
-
-                <template x-if="unitDetail.paired_units.length > 0">
-                    <div>
-                        <h4 class="mb-2 text-xs font-semibold text-slate-700">Pasangan Set</h4>
-                        <div class="space-y-1.5">
-                            <template x-for="p in unitDetail.paired_units" :key="p.id">
-                                <button type="button"
-                                        @click="openUnitDetail(p.id)"
-                                        class="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-3 py-2 text-left text-xs hover:bg-slate-50">
-                                    <div>
-                                        <span class="font-semibold text-slate-900" x-text="'Part ' + p.part_code"></span>
-                                        <span class="ml-1.5 font-mono text-slate-700" x-text="p.sn"></span>
-                                        <span class="ml-2 text-slate-500" x-text="'Maker: ' + (p.maker || '-')"></span>
-                                    </div>
-                                    <span class="rounded border px-1.5 py-0.5 text-[11px] font-medium" :class="p.tahap_classes" x-text="p.tahap"></span>
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-                </template>
-
+         class="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/40 p-4 backdrop-blur-sm">
+        <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
+            <div class="mb-5 flex items-start justify-between gap-4">
                 <div>
-                    <h4 class="mb-2 text-xs font-semibold text-slate-700">Riwayat Tahap</h4>
-                    <div class="space-y-1.5 border-l-2 border-slate-200 pl-3 text-xs">
-                        <template x-for="log in unitDetail.timeline" :key="log.id">
-                            <div class="flex flex-wrap items-center justify-between gap-2 py-1">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="rounded border px-1.5 py-0.5 text-[11px] font-medium" :class="log.tahap_classes" x-text="log.tahap"></span>
-                                    <span class="font-mono text-[11px] text-slate-500" x-text="log.wo_number || ''"></span>
-                                </div>
-                                <span class="text-slate-400" x-text="log.occurred_at + ' · ' + log.source"></span>
+                    <p class="text-caption font-medium text-ink-secondary" x-text="unitDetail ? (unitDetail.unit.product_code + ' - Part ' + unitDetail.unit.part_code) : ''"></p>
+                    <h3 class="font-mono text-section-title text-ink-primary" x-text="unitDetail ? unitDetail.unit.sn : (unitError ? 'Detail Unit' : 'Memuat...')"></h3>
+                </div>
+                <button type="button"
+                        @click="unitModalOpen = false"
+                        class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30"
+                        aria-label="Tutup Kartu">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div x-show="unitLoading" class="py-2">
+                <x-skeleton :rows="4" />
+            </div>
+
+            <div x-show="!unitLoading && unitError" x-cloak class="py-2">
+                <x-alert variant="error">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <span>Gagal memuat detail unit.</span>
+                        <x-button type="button" variant="secondary" size="sm" @click="if (lastUnitId) openUnitDetail(lastUnitId)">
+                            Coba Lagi
+                        </x-button>
+                    </div>
+                </x-alert>
+            </div>
+
+            <template x-if="!unitLoading && !unitError && unitDetail">
+                <div class="space-y-5">
+                    <div class="grid grid-cols-2 gap-3 rounded-control border border-border-hairline bg-surface-page p-4 text-caption sm:grid-cols-4">
+                        <div>
+                            <span class="block text-ink-secondary">Maker</span>
+                            <span class="mt-0.5 block text-label font-semibold text-ink-primary" x-text="unitDetail.unit.maker || 'Belum ada'"></span>
+                        </div>
+                        <div>
+                            <span class="block text-ink-secondary">Set</span>
+                            <span class="mt-0.5 block font-mono text-label font-semibold text-ink-primary" x-text="unitDetail.unit.set_sequence || '-'"></span>
+                        </div>
+                        <div>
+                            <span class="block text-ink-secondary">WO</span>
+                            <span class="mt-0.5 block font-mono text-label font-semibold text-ink-primary" x-text="unitDetail.unit.wo_number || '-'"></span>
+                        </div>
+                        <div>
+                            <span class="block text-ink-secondary">Tahap</span>
+                            <span class="mt-1 inline-flex items-center rounded-pill border px-2.5 py-0.5 text-caption font-medium"
+                                  :class="unitDetail.unit.tahap_classes"
+                                  x-text="unitDetail.unit.tahap"></span>
+                        </div>
+                    </div>
+
+                    <template x-if="unitDetail.unit.components && unitDetail.unit.components.length > 0">
+                        <div>
+                            <h4 class="mb-2.5 text-label font-semibold text-ink-primary">Penyusun</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <template x-for="comp in unitDetail.unit.components" :key="comp.code">
+                                    <span class="inline-flex items-center gap-1.5 rounded-pill border border-border-hairline bg-surface-page px-3 py-1 text-caption">
+                                        <span class="font-semibold text-ink-primary" x-text="'Part ' + comp.code + ':'"></span>
+                                        <span class="text-ink-secondary" x-text="comp.maker || '-'"></span>
+                                    </span>
+                                </template>
                             </div>
-                        </template>
+                        </div>
+                    </template>
+
+                    <template x-if="unitDetail.paired_units.length > 0">
+                        <div>
+                            <h4 class="mb-2.5 text-label font-semibold text-ink-primary">Pasangan Set</h4>
+                            <div class="space-y-2">
+                                <template x-for="p in unitDetail.paired_units" :key="p.id">
+                                    <button type="button"
+                                            @click="openUnitDetail(p.id)"
+                                            class="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-control border border-border-hairline bg-surface-card px-4 py-2.5 text-left text-caption transition-colors hover:bg-surface-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30">
+                                        <div>
+                                            <span class="font-semibold text-ink-primary" x-text="'Part ' + p.part_code"></span>
+                                            <span class="ml-2 font-mono text-ink-primary" x-text="p.sn"></span>
+                                            <span class="ml-2 text-ink-secondary" x-text="'Maker: ' + (p.maker || '-')"></span>
+                                        </div>
+                                        <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="p.tahap_classes" x-text="p.tahap"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div>
+                        <h4 class="mb-2.5 text-label font-semibold text-ink-primary">Riwayat Tahap</h4>
+                        <div class="space-y-2 border-l-2 border-border-hairline pl-4 text-caption">
+                            <template x-for="log in unitDetail.timeline" :key="log.id">
+                                <div class="flex flex-wrap items-center justify-between gap-2 py-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="log.tahap_classes" x-text="log.tahap"></span>
+                                        <span class="font-mono text-caption text-ink-secondary" x-text="log.wo_number || ''"></span>
+                                    </div>
+                                    <span class="text-ink-muted" x-text="log.occurred_at + ' · ' + log.source"></span>
+                                </div>
+                            </template>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </template>
+            </template>
         </div>
     </div>
 </div>
@@ -526,6 +570,7 @@
         return {
             panelOpen: false,
             panelLoading: false,
+            panelError: false,
             panelPartId: null,
             panelPart: null,
             panelUnits: [],
@@ -536,6 +581,8 @@
 
             unitModalOpen: false,
             unitLoading: false,
+            unitError: false,
+            lastUnitId: null,
             unitDetail: null,
 
             openPartPanel(partId) {
@@ -547,6 +594,7 @@
             async loadPanelPage(page) {
                 if (!this.panelPartId || page < 1) return;
                 this.panelLoading = true;
+                this.panelError = false;
                 const params = new URLSearchParams({
                     page: String(page),
                     q: this.panelSearch || '',
@@ -557,28 +605,38 @@
                     const res = await fetch(`/parts/${this.panelPartId}/units?` + params.toString(), {
                         headers: { 'Accept': 'application/json' }
                     });
-                    if (res.ok) {
-                        const json = await res.json();
-                        this.panelPart = json.part;
-                        this.panelUnits = json.units;
-                        this.panelPagination = json.pagination;
+                    if (!res.ok) {
+                        this.panelError = true;
+                        return;
                     }
+                    const json = await res.json();
+                    this.panelPart = json.part;
+                    this.panelUnits = json.units;
+                    this.panelPagination = json.pagination;
+                } catch (e) {
+                    this.panelError = true;
                 } finally {
                     this.panelLoading = false;
                 }
             },
 
             async openUnitDetail(unitId) {
+                this.lastUnitId = unitId;
                 this.unitModalOpen = true;
                 this.unitLoading = true;
+                this.unitError = false;
                 this.unitDetail = null;
                 try {
                     const res = await fetch(`/part-units/${unitId}`, {
                         headers: { 'Accept': 'application/json' }
                     });
-                    if (res.ok) {
-                        this.unitDetail = await res.json();
+                    if (!res.ok) {
+                        this.unitError = true;
+                        return;
                     }
+                    this.unitDetail = await res.json();
+                } catch (e) {
+                    this.unitError = true;
                 } finally {
                     this.unitLoading = false;
                 }
