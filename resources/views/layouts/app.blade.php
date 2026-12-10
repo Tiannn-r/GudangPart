@@ -62,8 +62,8 @@
                              alt="Logo Gudang Part"
                              class="h-11 w-11 shrink-0 object-contain">
                         <div class="leading-tight">
-                            <span class="block text-card-title font-bold tracking-tight text-ink-primary">GUDANG PART</span>
-                            <span class="block text-caption font-medium tracking-wider text-ink-muted uppercase">Pemantauan Part</span>
+                            <span class="block text-base font-extrabold tracking-tight text-ink-primary uppercase">GUDANG PART</span>
+                            <span class="mt-0.5 block text-caption font-semibold tracking-widest text-ink-secondary uppercase">Pemantauan Part</span>
                         </div>
                     </a>
 
@@ -214,12 +214,10 @@
                          alt="Logo Gudang Part"
                          class="h-11 w-11 shrink-0 object-contain">
                     <div class="leading-tight">
-                        <span class="block text-card-title font-bold tracking-tight text-ink-primary">GUDANG PART</span>
-                        <span class="block text-caption font-medium tracking-wider text-ink-muted uppercase">Pemantauan Part &amp; Maker</span>
+                        <span class="block text-base font-extrabold tracking-tight text-ink-primary uppercase">GUDANG PART</span>
+                        <span class="mt-0.5 block text-caption font-semibold tracking-widest text-ink-secondary uppercase">Pemantauan Part &amp; Maker</span>
                     </div>
                 </a>
-
-                <x-badge kind="neutral">Read-Only</x-badge>
             </div>
 
             <x-nav-pill :href="route('admin.index')" class="border border-border-hairline bg-surface-card shadow-soft">
