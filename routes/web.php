@@ -54,6 +54,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('/parts/{part}', [SettingsController::class, 'updatePart'])->name('parts.update');
 
             Route::post('/products', [SettingsController::class, 'storeProduct'])->name('products.store');
+            Route::put('/products/{product}', [SettingsController::class, 'updateProduct'])->name('products.update');
+            Route::delete('/products/{product}', [SettingsController::class, 'destroyProduct'])->name('products.destroy');
             Route::post('/products/{product}/tokens', [SettingsController::class, 'createToken'])->name('products.tokens.store');
             Route::delete('/products/{product}/tokens/{tokenId}', [SettingsController::class, 'revokeToken'])->name('products.tokens.destroy');
         });

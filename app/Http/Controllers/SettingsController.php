@@ -206,6 +206,37 @@ class SettingsController extends Controller
         return redirect()->route('admin.settings.index')->with('success', 'Produk ditambahkan.');
     }
 
+    public function updateProduct(Request $request, Product $product): RedirectResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:30', Rule::unique('products', 'code')->ignore($product->id)],
+            'name' => ['required', 'string', 'max:120'],
+            'sync_mode' => ['required', Rule::in(['fa_pull', 'manual_api'])],
+            'fa_connection' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $product->update([
+            'code' => strtoupper(trim($validated['code'])),
+            'name' => trim($validated['name']),
+            'sync_mode' => $validated['sync_mode'],
+            'fa_connection' => trim((string) ($validated['fa_connection'] ?? '')) ?: null,
+        ]);
+
+        return redirect()->route('admin.settings.index')->with('success', 'Produk diperbarui.');
+    }
+
+    public function destroyProduct(Product $product): RedirectResponse
+    {
+        if ($product->partUnits()->exists() || $product->parts()->exists()) {
+            return redirect()->route('admin.settings.index')->with('error', 'Produk masih memiliki part atau unit.');
+        }
+
+        $product->tokens()->delete();
+        $product->delete();
+
+        return redirect()->route('admin.settings.index')->with('success', 'Produk dihapus.');
+    }
+
     public function createToken(Request $request, Product $product): RedirectResponse
     {
         $validated = $request->validate([

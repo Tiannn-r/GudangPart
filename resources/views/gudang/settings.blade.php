@@ -106,17 +106,45 @@
 
             <div class="space-y-3 border-t border-border-hairline pt-4">
                 @foreach ($products as $product)
-                    <div class="rounded-control border border-border-hairline bg-surface-page p-3.5">
-                        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-2 text-label">
-                                <span class="font-semibold text-ink-primary">{{ $product->code }}</span>
-                                <span class="text-ink-secondary">{{ $product->name }}</span>
-                                <x-badge kind="neutral">{{ $product->sync_mode->value }}</x-badge>
-                            </div>
+                    <div class="space-y-3 rounded-control border border-border-hairline bg-surface-page p-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <form method="POST" action="{{ route('admin.settings.products.update', $product) }}" class="flex flex-1 flex-wrap items-center gap-2">
+                                @csrf
+                                @method('PUT')
+                                <div class="w-20">
+                                    <x-input size="sm" type="text" name="code" :value="$product->code" required class="uppercase font-semibold" aria-label="Kode {{ $product->code }}" />
+                                </div>
+                                <div class="min-w-32 flex-1">
+                                    <x-input size="sm" type="text" name="name" :value="$product->name" required aria-label="Nama {{ $product->code }}" />
+                                </div>
+                                <div class="w-32">
+                                    <x-select size="sm" name="sync_mode" aria-label="Mode Sync {{ $product->code }}">
+                                        @foreach ($syncModes as $mode)
+                                            <option value="{{ $mode->value }}" @selected($product->sync_mode === $mode)>{{ $mode->value }}</option>
+                                        @endforeach
+                                    </x-select>
+                                </div>
+                                <div class="w-24">
+                                    <x-input size="sm" type="text" name="fa_connection" :value="$product->fa_connection" placeholder="fa_conn" aria-label="Koneksi FA {{ $product->code }}" />
+                                </div>
+                                <x-button type="submit" variant="secondary" size="sm">Simpan</x-button>
+                            </form>
+
+                            <form method="POST" action="{{ route('admin.settings.products.destroy', $product) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-button type="submit" variant="danger" size="sm">Hapus</x-button>
+                            </form>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-2.5">
+                            <span class="text-caption text-ink-secondary">
+                                Unit: <strong class="font-semibold tabular-nums text-ink-primary">{{ number_format($product->part_units_count) }}</strong>
+                            </span>
 
                             <form method="POST" action="{{ route('admin.settings.products.tokens.store', $product) }}" class="flex items-center gap-2">
                                 @csrf
-                                <div class="w-28">
+                                <div class="w-32">
                                     <x-input size="sm" type="text" name="token_name" placeholder="Nama token" />
                                 </div>
                                 <x-button type="submit" variant="primary" size="sm">Buat Token</x-button>
