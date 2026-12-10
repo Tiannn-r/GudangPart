@@ -131,7 +131,7 @@
                                         <form method="POST" action="{{ route('admin.settings.products.tokens.destroy', [$product, $token->id]) }}">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="cursor-pointer font-medium text-danger-700 hover:underline">Cabut</button>
+                                            <button type="submit" class="cursor-pointer rounded px-1.5 py-0.5 font-medium text-danger-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30">Cabut</button>
                                         </form>
                                     </div>
                                 @endforeach

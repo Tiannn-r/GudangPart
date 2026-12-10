@@ -187,6 +187,10 @@
     box-shadow: var(--shadow-hover-lift);
 }
 
+.modal-scroll {
+    max-height: 90vh;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

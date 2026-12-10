@@ -69,7 +69,7 @@
 
                     <button type="button"
                             @click="sidebarOpen = false"
-                            class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary lg:hidden"
+                            class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 lg:hidden"
                             aria-label="Tutup Menu">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />

@@ -469,7 +469,7 @@
          x-transition:leave-end="opacity-0"
          @click.self="unitModalOpen = false"
          class="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/40 p-4 backdrop-blur-sm">
-        <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
+        <div class="modal-scroll w-full max-w-2xl overflow-y-auto rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
             <div class="mb-5 flex items-start justify-between gap-4">
                 <div>
                     <p class="text-caption font-medium text-ink-secondary" x-text="unitDetail ? (unitDetail.unit.product_code + ' - Part ' + unitDetail.unit.part_code) : ''"></p>

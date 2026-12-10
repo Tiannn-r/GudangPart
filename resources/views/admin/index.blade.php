@@ -294,7 +294,7 @@
         <div @click.outside="openModal = null" class="w-full max-w-lg rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
             <div class="mb-5 flex items-center justify-between">
                 <h2 class="text-section-title text-ink-primary">Import Maker</h2>
-                <button type="button" @click="openModal = null" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary" aria-label="Tutup">
+                <button type="button" @click="openModal = null" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30" aria-label="Tutup">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -333,7 +333,7 @@
         <div @click.outside="openModal = null" class="w-full max-w-lg rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
             <div class="mb-5 flex items-center justify-between">
                 <h2 class="text-section-title text-ink-primary">Import Part</h2>
-                <button type="button" @click="openModal = null" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary" aria-label="Tutup">
+                <button type="button" @click="openModal = null" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30" aria-label="Tutup">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -383,7 +383,7 @@
         <div @click.outside="openModal = null" class="w-full max-w-lg rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
             <div class="mb-5 flex items-center justify-between">
                 <h2 class="text-section-title text-ink-primary">Tambah Part</h2>
-                <button type="button" @click="openModal = null" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary" aria-label="Tutup">
+                <button type="button" @click="openModal = null" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30" aria-label="Tutup">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -460,13 +460,13 @@
          x-cloak
          @click.self="unitModalOpen = false"
          class="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/40 p-4 backdrop-blur-sm">
-        <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
+        <div class="modal-scroll w-full max-w-2xl overflow-y-auto rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
             <div class="mb-5 flex items-start justify-between gap-4">
                 <div>
                     <p class="text-caption font-medium text-ink-secondary" x-text="unitDetail ? (unitDetail.unit.product_code + ' - Part ' + unitDetail.unit.part_code) : ''"></p>
                     <h3 class="font-mono text-section-title text-ink-primary" x-text="unitDetail ? unitDetail.unit.sn : (unitError ? 'Detail Unit' : 'Memuat...')"></h3>
                 </div>
-                <button type="button" @click="unitModalOpen = false" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary" aria-label="Tutup Kartu">
+                <button type="button" @click="unitModalOpen = false" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30" aria-label="Tutup Kartu">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                 </button>
             </div>
