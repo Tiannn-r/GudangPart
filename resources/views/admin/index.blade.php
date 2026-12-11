@@ -123,39 +123,39 @@
 
     {{-- Filter Admin --}}
     <x-card class="mb-5">
-        <form method="GET" action="{{ route('admin.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <div class="lg:col-span-3">
+        <form method="GET" action="{{ route('admin.index') }}" class="flex flex-wrap items-center gap-2.5">
+            <div class="min-w-48 flex-1">
                 <x-search-input size="sm"
                                 name="q"
                                 :value="$filters['q']"
                                 placeholder="Cari SN, Set, WO, Maker..." />
             </div>
-            <div class="lg:col-span-2">
+            <div class="w-full sm:w-32">
                 <x-select size="sm" name="product_id" aria-label="Filter Produk">
-                    <option value="">Semua Produk</option>
+                    <option value="">Produk</option>
                     @foreach ($products as $prod)
                         <option value="{{ $prod->id }}" @selected((string) $filters['product_id'] === (string) $prod->id)>{{ $prod->code }}</option>
                     @endforeach
                 </x-select>
             </div>
-            <div class="lg:col-span-2">
+            <div class="w-full sm:w-32">
                 <x-select size="sm" name="maker_id" aria-label="Filter Maker">
-                    <option value="">Semua Maker</option>
+                    <option value="">Maker</option>
                     <option value="unassigned" @selected($filters['maker_id'] === 'unassigned')>Belum Ada Maker</option>
                     @foreach ($makers as $maker)
                         <option value="{{ $maker->id }}" @selected((string) $filters['maker_id'] === (string) $maker->id)>{{ $maker->name }}</option>
                     @endforeach
                 </x-select>
             </div>
-            <div class="lg:col-span-2">
+            <div class="w-full sm:w-32">
                 <x-select size="sm" name="tahap" aria-label="Filter Tahap">
-                    <option value="">Semua Tahap</option>
+                    <option value="">Tahap</option>
                     @foreach ($stages as $st)
                         <option value="{{ $st->value }}" @selected($filters['tahap'] === $st->value)>{{ $st->value }}</option>
                     @endforeach
                 </x-select>
             </div>
-            <div class="lg:col-span-1">
+            <div class="w-full sm:w-32">
                 <x-select size="sm" name="penanda" aria-label="Filter Kondisi">
                     <option value="">Kondisi</option>
                     <option value="Good" @selected(($filters['penanda'] ?? '') === 'Good')>Good</option>
@@ -163,8 +163,8 @@
                     <option value="Scrap" @selected(($filters['penanda'] ?? '') === 'Scrap')>Scrap</option>
                 </x-select>
             </div>
-            <div class="flex gap-2 lg:col-span-2">
-                <x-button type="submit" variant="primary" size="sm" class="flex-1">
+            <div class="flex items-center gap-2">
+                <x-button type="submit" variant="primary" size="sm">
                     Cari
                 </x-button>
                 <x-button variant="secondary" size="sm" :href="route('admin.index')">
