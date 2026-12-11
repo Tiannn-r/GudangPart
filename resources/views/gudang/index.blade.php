@@ -49,7 +49,8 @@
      @keydown.escape.window="if (unitModalOpen) { unitModalOpen = false } else if (panelOpen) { panelOpen = false }">
     {{-- Page Heading & Toolbar --}}
     <div class="mb-6 space-y-4">
-        <form id="director-filter-form" method="GET" action="{{ route('gudang.index') }}">
+        <form id="director-filter-form" method="POST" action="{{ route('gudang.filter') }}">
+            @csrf
             @if (!empty($filters['tahap']))
                 <input type="hidden" name="tahap" value="{{ $filters['tahap'] }}">
             @endif
@@ -95,7 +96,7 @@
                 </x-select>
 
                 @if (!empty($filters['q']) || !empty($filters['tahap']) || !empty($filters['penanda']))
-                    <x-button variant="secondary" :href="route('gudang.index', ['product_id' => $rawProductFilter])">
+                    <x-button variant="secondary" :href="route('gudang.index', ['f' => $encodeFilter(['product_id' => $rawProductFilter])])">
                         Reset
                     </x-button>
                 @endif
@@ -146,7 +147,7 @@
                     $toggled['tahap'] = $isActive ? '' : $stage->value;
                     $count = $kpis['stages'][$stage->value] ?? 0;
                 @endphp
-                <a href="{{ route('gudang.index', array_filter($toggled, fn ($v) => $v !== '')) }}"
+                <a href="{{ route('gudang.index', ['f' => $encodeFilter($toggled)]) }}"
                    class="rounded-card border p-3.5 text-center card-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 {{ $isActive ? 'border-brand-600 bg-brand-50 text-brand-700 ring-2 ring-brand-600/20' : ($stageTileClasses[$stage->value] ?? 'border-border-hairline bg-surface-card text-ink-primary') . ' shadow-soft' }}">
                     <span class="block text-caption font-semibold">
                         {{ $stage->value }}
@@ -176,7 +177,7 @@
                 $toggledKondisi['penanda'] = $isKondisiActive ? '' : $kLabel;
                 $kCount = $kpis['flags'][$kLabel] ?? 0;
             @endphp
-            <a href="{{ route('gudang.index', array_filter($toggledKondisi, fn ($v) => $v !== '')) }}"
+            <a href="{{ route('gudang.index', ['f' => $encodeFilter($toggledKondisi)]) }}"
                class="inline-flex h-10 items-center gap-2 rounded-pill border px-4 text-label font-medium card-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 {{ $isKondisiActive ? 'border-brand-600 bg-brand-600 text-white shadow-soft' : $kClasses }}">
                 <span>{{ $kLabel }}</span>
                 <span class="font-bold tabular-nums">{{ number_format($kCount) }}</span>

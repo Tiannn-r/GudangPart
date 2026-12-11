@@ -36,6 +36,18 @@ class GudangController extends Controller
     ) {
     }
 
+    public function applyFilter(Request $request): RedirectResponse
+    {
+        $hash = $this->partQuery->encodeFilterHash([
+            'product_id' => $request->input('product_id'),
+            'q' => $request->input('q'),
+            'tahap' => $request->input('tahap'),
+            'penanda' => $request->input('penanda'),
+        ]);
+
+        return redirect()->route('gudang.index', ['f' => $hash]);
+    }
+
     /**
      * Halaman Utama Direktur (/, Read-Only).
      */
@@ -47,7 +59,13 @@ class GudangController extends Controller
             ->get(['id', 'code', 'name', 'sync_mode', 'fa_connection']);
 
         $defaultProduct = $products->firstWhere('code', 'P9') ?? $products->first();
-        $rawProductId = $request->query('product_id');
+        $decoded = $request->has('f')
+            ? $this->partQuery->decodeFilterHash((string) $request->query('f'))
+            : null;
+
+        $rawProductId = $decoded !== null
+            ? ($decoded['product_id'] ?? '')
+            : $request->query('product_id');
 
         // Default ke Nanggala P9 kecuali user memilih 'all' atau produk spesifik
         if ($rawProductId === null && $defaultProduct !== null) {
@@ -60,9 +78,9 @@ class GudangController extends Controller
 
         $filters = [
             'product_id' => $activeProductId,
-            'q' => trim((string) $request->query('q', '')),
-            'tahap' => trim((string) $request->query('tahap', '')),
-            'penanda' => trim((string) $request->query('penanda', '')),
+            'q' => trim((string) ($decoded !== null ? ($decoded['q'] ?? '') : $request->query('q', ''))),
+            'tahap' => trim((string) ($decoded !== null ? ($decoded['tahap'] ?? '') : $request->query('tahap', ''))),
+            'penanda' => trim((string) ($decoded !== null ? ($decoded['penanda'] ?? '') : $request->query('penanda', ''))),
         ];
 
         $tab = $request->query('tab') === 'sets' ? 'sets' : 'parts';
@@ -100,6 +118,7 @@ class GudangController extends Controller
             'unitsBySet' => $unitsBySet,
             'stages' => PartTahap::ordered(),
             'flags' => PartPenanda::ordered(),
+            'encodeFilter' => fn (array $params): string => $this->partQuery->encodeFilterHash($params),
         ]);
     }
 
@@ -333,6 +352,7 @@ class GudangController extends Controller
             'units' => $units,
             'stages' => PartTahap::ordered(),
             'flags' => PartPenanda::ordered(),
+            'encodeFilter' => fn (array $params): string => $this->partQuery->encodeFilterHash($params),
         ]);
     }
 

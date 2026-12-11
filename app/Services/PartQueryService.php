@@ -18,9 +18,48 @@ use Illuminate\Support\Facades\DB;
 class PartQueryService
 {
     public const KPI_CACHE_PREFIX = 'gudang_part_kpis_v2_';
+    public const FILTER_CACHE_PREFIX = 'gp_filter_';
     public const KPI_CACHE_SECONDS = 180;
     public const PANEL_PER_PAGE = 25;
     public const SETS_PER_PAGE = 25;
+
+    /**
+     * Encode parameter filter menjadi hash pendek 12 karakter dan simpan di file cache (24 jam).
+     *
+     * @param array<string, mixed> $params
+     */
+    public function encodeFilterHash(array $params): string
+    {
+        $clean = array_filter([
+            'product_id' => isset($params['product_id']) ? (string) $params['product_id'] : '',
+            'q' => trim((string) ($params['q'] ?? '')),
+            'tahap' => trim((string) ($params['tahap'] ?? '')),
+            'penanda' => trim((string) ($params['penanda'] ?? '')),
+        ], fn (string $v) => $v !== '');
+
+        ksort($clean);
+        $hash = substr(hash_hmac('sha256', (string) json_encode($clean), (string) config('app.key')), 0, 12);
+        Cache::store('file')->put(self::FILTER_CACHE_PREFIX . $hash, $clean, now()->addHours(24));
+
+        return $hash;
+    }
+
+    /**
+     * Decode hash filter dari query parameter ?f=<hash>.
+     *
+     * @return array<string, string>|null
+     */
+    public function decodeFilterHash(?string $hash): ?array
+    {
+        $cleanHash = preg_replace('/[^a-f0-9]/', '', strtolower((string) $hash));
+        if ($cleanHash === '' || strlen($cleanHash) !== 12) {
+            return null;
+        }
+
+        $cached = Cache::store('file')->get(self::FILTER_CACHE_PREFIX . $cleanHash);
+
+        return is_array($cached) ? $cached : null;
+    }
 
     /**
      * 8 Tahap + 3 Kondisi KPI strip (cache file 3 menit saat tanpa filter silang).

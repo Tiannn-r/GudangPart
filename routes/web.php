@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 // Halaman utama Direktur (/, Read-Only)
 Route::get('/', [GudangController::class, 'index'])->name('gudang.index');
+Route::post('/filter', [GudangController::class, 'applyFilter'])->name('gudang.filter');
 Route::get('/parts/{part}/units', [GudangController::class, 'partUnitsJson'])->name('gudang.parts.units');
 Route::get('/part-units/{partUnit}', [GudangController::class, 'unitDetailJson'])->name('gudang.units.detail');
 Route::post('/refresh-fa', [GudangController::class, 'refreshFaData'])->name('gudang.refresh-fa');
