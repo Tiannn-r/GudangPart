@@ -66,7 +66,7 @@
                         {{ $lastSyncRun->finished_at?->timezone('Asia/Jakarta')->format('d/m H:i') ?? '-' }} WIB
                         <span class="ml-1 text-caption font-normal text-ink-secondary">({{ $lastSyncRun->mode }}, {{ $lastSyncRun->duration_ms }}ms)</span>
                     </p>
-                    <x-badge kind="status" :value="$lastSyncRun->status === 'success' ? 'success' : 'danger'" dot class="mt-1.5">
+                    <x-badge kind="status" :value="$lastSyncRun->status === 'success' ? 'success' : 'danger'" class="mt-1.5">
                         {{ $lastSyncRun->status }}
                     </x-badge>
                 @else

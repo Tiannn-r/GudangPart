@@ -26,3 +26,4 @@ Gunakan komponen bersama di bawah ini alih-alih menulis kelas utilitas mentah di
 2. **Tinggi kontrol:** `44px` (`md`) di halaman utama, `40px` (`sm`) di tabel/form admin yang padat.
 3. **Aksesibilitas:** kontras teks >= 4.5:1, setiap elemen interaktif memiliki `focus-visible:ring-2 focus-visible:ring-brand-600/30`, dan animasi menghormati `prefers-reduced-motion`.
 4. **Copywriting:** bahasa Indonesia ringkas; CTA 1–2 kata; tanpa teks pengulang judul.
+5. **Tanpa Titik Status:** dilarang memakai titik-titik warna (`●`) pada chip, badge, atau kartu; gunakan border berwarna + background tint lembut.

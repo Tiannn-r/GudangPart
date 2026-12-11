@@ -106,7 +106,6 @@
                     $syncTime = $lastSyncRun?->finished_at ? $lastSyncRun->finished_at->timezone('Asia/Jakarta')->format('H:i') . ' WIB' : '-';
                 @endphp
                 <span class="inline-flex h-11 items-center gap-2 rounded-pill border border-border-hairline bg-surface-card px-4 text-caption text-ink-secondary shadow-soft">
-                    <span class="h-2 w-2 rounded-full {{ $syncTime === '-' ? 'bg-ink-muted' : 'bg-success-600' }}" aria-hidden="true"></span>
                     <span>Sync:</span>
                     <strong class="font-semibold text-ink-primary">{{ $syncTime }}</strong>
                 </span>
@@ -163,23 +162,14 @@
     {{-- Interactive Kondisi Chips: Good / Hold / Scrap --}}
     @php
         $kondisiChips = [
-            'Good' => [
-                'classes' => 'border-success-200 bg-success-50 text-success-700',
-                'dot' => 'bg-success-600',
-            ],
-            'Hold' => [
-                'classes' => 'border-marker-hold-border bg-marker-hold-bg text-marker-hold-text',
-                'dot' => 'bg-warning-600',
-            ],
-            'Scrap' => [
-                'classes' => 'border-marker-scrap-border bg-marker-scrap-bg text-marker-scrap-text',
-                'dot' => 'bg-marker-scrap-text',
-            ],
+            'Good' => 'border-success-200 bg-success-50 text-success-700',
+            'Hold' => 'border-marker-hold-border bg-marker-hold-bg text-marker-hold-text',
+            'Scrap' => 'border-marker-scrap-border bg-marker-scrap-bg text-marker-scrap-text',
         ];
     @endphp
     <section class="mb-6 flex flex-wrap items-center gap-2.5" aria-label="Ringkasan Kondisi">
         <span class="text-caption font-semibold text-ink-secondary">Kondisi:</span>
-        @foreach ($kondisiChips as $kLabel => $kMeta)
+        @foreach ($kondisiChips as $kLabel => $kClasses)
             @php
                 $isKondisiActive = ($filters['penanda'] ?? '') === $kLabel;
                 $toggledKondisi = $baseQuery;
@@ -187,8 +177,7 @@
                 $kCount = $kpis['flags'][$kLabel] ?? 0;
             @endphp
             <a href="{{ route('gudang.index', array_filter($toggledKondisi, fn ($v) => $v !== '')) }}"
-               class="inline-flex h-10 items-center gap-2 rounded-pill border px-4 text-label font-medium card-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 {{ $isKondisiActive ? 'border-brand-600 bg-brand-600 text-white shadow-soft' : $kMeta['classes'] }}">
-                <span class="h-2 w-2 shrink-0 rounded-full {{ $isKondisiActive ? 'bg-white' : $kMeta['dot'] }}" aria-hidden="true"></span>
+               class="inline-flex h-10 items-center gap-2 rounded-pill border px-4 text-label font-medium card-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 {{ $isKondisiActive ? 'border-brand-600 bg-brand-600 text-white shadow-soft' : $kClasses }}">
                 <span>{{ $kLabel }}</span>
                 <span class="font-bold tabular-nums">{{ number_format($kCount) }}</span>
             </a>

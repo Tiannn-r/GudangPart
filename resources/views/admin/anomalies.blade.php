@@ -45,7 +45,7 @@
                     </td>
                     <td class="whitespace-nowrap px-4 py-3.5 text-right">
                         @if ($anom->resolved_at)
-                            <x-badge kind="status" value="success" dot>Selesai</x-badge>
+                            <x-badge kind="status" value="success">Selesai</x-badge>
                         @else
                             <form method="POST" action="{{ route('admin.anomalies.resolve', $anom) }}">
                                 @csrf
@@ -99,7 +99,7 @@
                     <td class="whitespace-nowrap px-4 py-3.5 text-label tabular-nums text-ink-secondary">{{ $run->rows_read }} baca · {{ $run->rows_created }} baru · {{ $run->rows_updated }} ubah</td>
                     <td class="whitespace-nowrap px-4 py-3.5 text-label tabular-nums text-ink-secondary">{{ $run->duration_ms }} ms</td>
                     <td class="whitespace-nowrap px-4 py-3.5">
-                        <x-badge kind="status" :value="$run->status === 'success' ? 'success' : 'danger'" dot>
+                        <x-badge kind="status" :value="$run->status === 'success' ? 'success' : 'danger'">
                             {{ $run->status }}
                         </x-badge>
                     </td>
