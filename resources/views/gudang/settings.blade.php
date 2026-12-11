@@ -176,7 +176,7 @@
     </div>
 
     {{-- 3. Katalog Part & Resep Gabungan --}}
-    <x-card x-data="{ newIsComposite: false }">
+    <x-card x-data="{ newIsComposite: false, newProductId: '{{ $products->first()?->id ?? '' }}' }">
         <x-section-header title="Katalog Part & Resep Gabungan" tone="success" class="mb-4">
             <x-slot:icon>
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
@@ -189,7 +189,7 @@
             @csrf
             <div class="grid grid-cols-1 items-center gap-2.5 sm:grid-cols-12">
                 <div class="sm:col-span-2">
-                    <x-select size="sm" name="product_id">
+                    <x-select size="sm" name="product_id" x-model="newProductId">
                         @foreach ($products as $prod)
                             <option value="{{ $prod->id }}">{{ $prod->code }}</option>
                         @endforeach
@@ -221,9 +221,15 @@
             <div x-show="newIsComposite" x-cloak class="mt-3 flex flex-wrap items-center gap-3 border-t border-border-hairline pt-3 text-caption">
                 <span class="font-medium text-ink-secondary">Penyusun:</span>
                 @foreach ($componentOptions as $opt)
-                    <label class="inline-flex cursor-pointer items-center gap-1.5 text-ink-primary">
-                        <input type="checkbox" name="component_ids[]" value="{{ $opt->id }}" class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
-                        <span>{{ $opt->product?->code }} Part {{ $opt->code }}</span>
+                    <label x-show="String(newProductId) === '{{ $opt->product_id }}'"
+                           x-cloak
+                           class="inline-flex cursor-pointer items-center gap-1.5 text-ink-primary">
+                        <input type="checkbox"
+                               name="component_ids[]"
+                               value="{{ $opt->id }}"
+                               :disabled="String(newProductId) !== '{{ $opt->product_id }}'"
+                               class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
+                        <span>Part {{ $opt->code }}</span>
                     </label>
                 @endforeach
             </div>
