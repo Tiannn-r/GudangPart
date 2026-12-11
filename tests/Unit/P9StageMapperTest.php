@@ -140,7 +140,7 @@ class P9StageMapperTest extends TestCase
         $this->assertSame(PartTahap::TF1, $res['tahap']);
         $this->assertSame(PartPenanda::Hold, $res['penanda']);
 
-        // Rework at QC -> TF2 + Rework
+        // Rework at QC -> TF2 + Hold (Rework dipetakan ke Hold)
         $res = $this->mapper->map([
             'master_status' => 'Supplied',
             'allocated_tray_id' => 10,
@@ -150,7 +150,7 @@ class P9StageMapperTest extends TestCase
             'qc_status' => 'REWORK_QC',
         ]);
         $this->assertSame(PartTahap::TF2, $res['tahap']);
-        $this->assertSame(PartPenanda::Rework, $res['penanda']);
+        $this->assertSame(PartPenanda::Hold, $res['penanda']);
 
         // Scrap preserves last stage
         $res = $this->mapper->map([

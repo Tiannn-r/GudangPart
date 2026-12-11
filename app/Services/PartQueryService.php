@@ -58,10 +58,16 @@ class PartQueryService
                 $total += $count;
             }
 
-            $flags = [];
-            foreach (PartPenanda::ordered() as $flag) {
-                $flags[$flag->value] = (int) ($penandaCounts[$flag->value] ?? 0);
-            }
+            $holdCount = (int) ($penandaCounts[PartPenanda::Hold->value] ?? 0)
+                + (int) ($penandaCounts[PartPenanda::Rework->value] ?? 0);
+            $scrapCount = (int) ($penandaCounts[PartPenanda::Scrap->value] ?? 0);
+            $goodCount = max(0, $total - $holdCount - $scrapCount);
+
+            $flags = [
+                'Good' => $goodCount,
+                'Hold' => $holdCount,
+                'Scrap' => $scrapCount,
+            ];
 
             return [
                 'stages' => $stages,
@@ -341,7 +347,7 @@ class PartQueryService
             'Set Code',
             'WO Number',
             'Tahap',
-            'Penanda',
+            'Kondisi',
             'Update Terakhir',
         ]);
 
@@ -381,7 +387,7 @@ class PartQueryService
                 $unit->set_code ?? '',
                 $unit->wo_number ?? '',
                 $unit->tahap?->value ?? '',
-                $unit->penanda?->value ?? '',
+                $unit->penanda ? $unit->penanda->displayLabel() : 'Good',
                 $unit->last_event_at?->format('Y-m-d H:i:s') ?? '',
             ]);
         }
@@ -405,7 +411,14 @@ class PartQueryService
         }
 
         if (!empty($filters['penanda'])) {
-            $query->where('penanda', trim((string) $filters['penanda']));
+            $kondisi = trim((string) $filters['penanda']);
+            if ($kondisi === 'Good') {
+                $query->whereNull('penanda');
+            } elseif ($kondisi === 'Hold') {
+                $query->whereIn('penanda', [PartPenanda::Hold->value, PartPenanda::Rework->value]);
+            } else {
+                $query->where('penanda', $kondisi);
+            }
         }
 
         if (isset($filters['maker_id']) && $filters['maker_id'] !== '') {

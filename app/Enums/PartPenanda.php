@@ -28,12 +28,24 @@ enum PartPenanda: string
         return array_map(fn (self $p) => $p->value, self::ordered());
     }
 
+    public function displayLabel(): string
+    {
+        return match ($this) {
+            self::Hold, self::Rework => 'Hold',
+            self::Scrap => 'Scrap',
+        };
+    }
+
     public function badgeClasses(): string
     {
         return match ($this) {
-            self::Hold => 'border-amber-200 bg-amber-50 text-amber-800',
-            self::Rework => 'border-orange-200 bg-orange-50 text-orange-800',
-            self::Scrap => 'border-red-200 bg-red-50 text-red-800',
+            self::Hold, self::Rework => 'border-marker-hold-border bg-marker-hold-bg text-marker-hold-text',
+            self::Scrap => 'border-marker-scrap-border bg-marker-scrap-bg text-marker-scrap-text',
         };
+    }
+
+    public static function goodBadgeClasses(): string
+    {
+        return 'border-success-200 bg-success-50 text-success-700';
     }
 }

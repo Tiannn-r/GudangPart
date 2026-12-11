@@ -138,7 +138,7 @@
     </div>
 
     {{-- Interactive KPI Strip: 8 Tahap --}}
-    <section class="mb-6" aria-label="Ringkasan Tahap">
+    <section class="mb-3" aria-label="Ringkasan Tahap">
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
             @foreach ($stages as $stage)
                 @php
@@ -158,6 +158,41 @@
                 </a>
             @endforeach
         </div>
+    </section>
+
+    {{-- Interactive Kondisi Chips: Good / Hold / Scrap --}}
+    @php
+        $kondisiChips = [
+            'Good' => [
+                'classes' => 'border-success-200 bg-success-50 text-success-700',
+                'dot' => 'bg-success-600',
+            ],
+            'Hold' => [
+                'classes' => 'border-marker-hold-border bg-marker-hold-bg text-marker-hold-text',
+                'dot' => 'bg-warning-600',
+            ],
+            'Scrap' => [
+                'classes' => 'border-marker-scrap-border bg-marker-scrap-bg text-marker-scrap-text',
+                'dot' => 'bg-marker-scrap-text',
+            ],
+        ];
+    @endphp
+    <section class="mb-6 flex flex-wrap items-center gap-2.5" aria-label="Ringkasan Kondisi">
+        <span class="text-caption font-semibold text-ink-secondary">Kondisi:</span>
+        @foreach ($kondisiChips as $kLabel => $kMeta)
+            @php
+                $isKondisiActive = ($filters['penanda'] ?? '') === $kLabel;
+                $toggledKondisi = $baseQuery;
+                $toggledKondisi['penanda'] = $isKondisiActive ? '' : $kLabel;
+                $kCount = $kpis['flags'][$kLabel] ?? 0;
+            @endphp
+            <a href="{{ route('gudang.index', array_filter($toggledKondisi, fn ($v) => $v !== '')) }}"
+               class="inline-flex h-10 items-center gap-2 rounded-pill border px-4 text-label font-medium card-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 {{ $isKondisiActive ? 'border-brand-600 bg-brand-600 text-white shadow-soft' : $kMeta['classes'] }}">
+                <span class="h-2 w-2 shrink-0 rounded-full {{ $isKondisiActive ? 'bg-white' : $kMeta['dot'] }}" aria-hidden="true"></span>
+                <span>{{ $kLabel }}</span>
+                <span class="font-bold tabular-nums">{{ number_format($kCount) }}</span>
+            </a>
+        @endforeach
     </section>
 
     {{-- Card Grid per Part --}}
@@ -361,7 +396,7 @@
 
         {{-- Filter Internal Panel --}}
         <div class="grid grid-cols-1 gap-2.5 border-b border-border-hairline bg-surface-page px-6 py-3.5 sm:grid-cols-12">
-            <div class="sm:col-span-6">
+            <div class="sm:col-span-5">
                 <x-search-input
                     size="sm"
                     x-model="panelSearch"
@@ -369,12 +404,20 @@
                     placeholder="Cari SN, WO, Maker..."
                 />
             </div>
-            <div class="sm:col-span-4">
+            <div class="sm:col-span-3">
                 <x-select size="sm" x-model="panelTahap" @change="loadPanelPage(1)">
                     <option value="">Semua Tahap</option>
                     @foreach ($stages as $st)
                         <option value="{{ $st->value }}">{{ $st->value }}</option>
                     @endforeach
+                </x-select>
+            </div>
+            <div class="sm:col-span-2">
+                <x-select size="sm" x-model="panelPenanda" @change="loadPanelPage(1)" aria-label="Filter Kondisi">
+                    <option value="">Semua Kondisi</option>
+                    <option value="Good">Good</option>
+                    <option value="Hold">Hold</option>
+                    <option value="Scrap">Scrap</option>
                 </x-select>
             </div>
             <div class="sm:col-span-2">
@@ -413,6 +456,7 @@
                         <th class="px-3 py-3">Set</th>
                         <th class="px-3 py-3">WO</th>
                         <th class="px-3 py-3">Tahap</th>
+                        <th class="px-3 py-3">Kondisi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border-hairline bg-surface-card">
@@ -426,6 +470,11 @@
                                 <span class="inline-flex items-center rounded-pill border px-2.5 py-0.5 text-caption font-medium"
                                       :class="u.tahap_classes"
                                       x-text="u.tahap"></span>
+                            </td>
+                            <td class="whitespace-nowrap px-3 py-3.5">
+                                <span class="inline-flex items-center rounded-pill border px-2.5 py-0.5 text-caption font-medium"
+                                      :class="u.kondisi_classes"
+                                      x-text="u.kondisi"></span>
                             </td>
                         </tr>
                     </template>
@@ -500,7 +549,7 @@
 
             <template x-if="!unitLoading && !unitError && unitDetail">
                 <div class="space-y-5">
-                    <div class="grid grid-cols-2 gap-3 rounded-control border border-border-hairline bg-surface-page p-4 text-caption sm:grid-cols-4">
+                    <div class="grid grid-cols-2 gap-3 rounded-control border border-border-hairline bg-surface-page p-4 text-caption sm:grid-cols-5">
                         <div>
                             <span class="block text-ink-secondary">Maker</span>
                             <span class="mt-0.5 block text-label font-semibold text-ink-primary" x-text="unitDetail.unit.maker || 'Belum ada'"></span>
@@ -518,6 +567,12 @@
                             <span class="mt-1 inline-flex items-center rounded-pill border px-2.5 py-0.5 text-caption font-medium"
                                   :class="unitDetail.unit.tahap_classes"
                                   x-text="unitDetail.unit.tahap"></span>
+                        </div>
+                        <div>
+                            <span class="block text-ink-secondary">Kondisi</span>
+                            <span class="mt-1 inline-flex items-center rounded-pill border px-2.5 py-0.5 text-caption font-medium"
+                                  :class="unitDetail.unit.kondisi_classes"
+                                  x-text="unitDetail.unit.kondisi"></span>
                         </div>
                     </div>
 
@@ -548,7 +603,10 @@
                                             <span class="ml-2 font-mono text-ink-primary" x-text="p.sn"></span>
                                             <span class="ml-2 text-ink-secondary" x-text="'Maker: ' + (p.maker || '-')"></span>
                                         </div>
-                                        <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="p.tahap_classes" x-text="p.tahap"></span>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="p.tahap_classes" x-text="p.tahap"></span>
+                                            <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="p.kondisi_classes" x-text="p.kondisi"></span>
+                                        </div>
                                     </button>
                                 </template>
                             </div>
@@ -562,6 +620,7 @@
                                 <div class="flex flex-wrap items-center justify-between gap-2 py-1">
                                     <div class="flex items-center gap-2">
                                         <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="log.tahap_classes" x-text="log.tahap"></span>
+                                        <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="log.kondisi_classes" x-text="log.kondisi"></span>
                                         <span class="font-mono text-caption text-ink-secondary" x-text="log.wo_number || ''"></span>
                                     </div>
                                     <span class="text-ink-muted" x-text="log.occurred_at + ' · ' + log.source"></span>

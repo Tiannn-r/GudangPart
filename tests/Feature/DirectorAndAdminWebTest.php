@@ -88,7 +88,6 @@ class DirectorAndAdminWebTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('GUDANG PART')
-            ->assertSee('Read-Only')
             ->assertSee('Produk')
             ->assertSee('Part 15')
             ->assertSee('Di tray')

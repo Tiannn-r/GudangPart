@@ -140,6 +140,8 @@ class GudangController extends Controller
                 'tahap_classes' => $u->tahap?->badgeClasses(),
                 'penanda' => $u->penanda?->value,
                 'penanda_classes' => $u->penanda?->badgeClasses(),
+                'kondisi' => $u->penanda ? $u->penanda->displayLabel() : 'Good',
+                'kondisi_classes' => $u->penanda ? $u->penanda->badgeClasses() : PartPenanda::goodBadgeClasses(),
                 'components' => $u->components->map(fn (PartUnitComponent $c) => [
                     'code' => $c->componentPart?->code,
                     'name' => $c->componentPart?->name,
@@ -180,6 +182,8 @@ class GudangController extends Controller
                 'tahap_classes' => $u->tahap?->badgeClasses(),
                 'penanda' => $u->penanda?->value,
                 'penanda_classes' => $u->penanda?->badgeClasses(),
+                'kondisi' => $u->penanda ? $u->penanda->displayLabel() : 'Good',
+                'kondisi_classes' => $u->penanda ? $u->penanda->badgeClasses() : PartPenanda::goodBadgeClasses(),
                 'components' => $u->components->map(fn (PartUnitComponent $c) => [
                     'code' => $c->componentPart?->code,
                     'name' => $c->componentPart?->name,
@@ -196,6 +200,8 @@ class GudangController extends Controller
                 'tahap_classes' => $p->tahap?->badgeClasses(),
                 'penanda' => $p->penanda?->value,
                 'penanda_classes' => $p->penanda?->badgeClasses(),
+                'kondisi' => $p->penanda ? $p->penanda->displayLabel() : 'Good',
+                'kondisi_classes' => $p->penanda ? $p->penanda->badgeClasses() : PartPenanda::goodBadgeClasses(),
                 'components' => $p->components->map(fn (PartUnitComponent $c) => [
                     'code' => $c->componentPart?->code,
                     'maker' => $c->maker?->name,
@@ -207,6 +213,8 @@ class GudangController extends Controller
                 'tahap_classes' => $log->tahap?->badgeClasses(),
                 'penanda' => $log->penanda?->value,
                 'penanda_classes' => $log->penanda?->badgeClasses(),
+                'kondisi' => $log->penanda ? $log->penanda->displayLabel() : 'Good',
+                'kondisi_classes' => $log->penanda ? $log->penanda->badgeClasses() : PartPenanda::goodBadgeClasses(),
                 'set_code' => $log->set_code,
                 'wo_number' => $log->wo_number,
                 'source' => $log->source,

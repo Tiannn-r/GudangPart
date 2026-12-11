@@ -124,7 +124,7 @@
     {{-- Filter Admin --}}
     <x-card class="mb-5">
         <form method="GET" action="{{ route('admin.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <div class="lg:col-span-4">
+            <div class="lg:col-span-3">
                 <x-search-input size="sm"
                                 name="q"
                                 :value="$filters['q']"
@@ -153,6 +153,14 @@
                     @foreach ($stages as $st)
                         <option value="{{ $st->value }}" @selected($filters['tahap'] === $st->value)>{{ $st->value }}</option>
                     @endforeach
+                </x-select>
+            </div>
+            <div class="lg:col-span-1">
+                <x-select size="sm" name="penanda" aria-label="Filter Kondisi">
+                    <option value="">Kondisi</option>
+                    <option value="Good" @selected(($filters['penanda'] ?? '') === 'Good')>Good</option>
+                    <option value="Hold" @selected(($filters['penanda'] ?? '') === 'Hold')>Hold</option>
+                    <option value="Scrap" @selected(($filters['penanda'] ?? '') === 'Scrap')>Scrap</option>
                 </x-select>
             </div>
             <div class="flex gap-2 lg:col-span-2">
@@ -230,6 +238,7 @@
                 <th class="px-4 py-3">Set</th>
                 <th class="px-4 py-3">WO</th>
                 <th class="px-4 py-3">Tahap</th>
+                <th class="px-4 py-3">Kondisi</th>
             </tr>
         </x-slot:head>
 
@@ -275,10 +284,19 @@
                         </span>
                     @endif
                 </td>
+                <td class="whitespace-nowrap px-4 py-3.5">
+                    @php
+                        $kondisiLabel = $unit->penanda ? $unit->penanda->displayLabel() : 'Good';
+                        $kondisiClasses = $unit->penanda ? $unit->penanda->badgeClasses() : \App\Enums\PartPenanda::goodBadgeClasses();
+                    @endphp
+                    <span class="inline-flex items-center rounded-pill border px-2.5 py-0.5 text-caption font-medium {{ $kondisiClasses }}">
+                        {{ $kondisiLabel }}
+                    </span>
+                </td>
             </tr>
         @empty
             <tr>
-                <td colspan="7" class="px-4 py-10 text-center text-body text-ink-secondary">Belum ada data unit.</td>
+                <td colspan="8" class="px-4 py-10 text-center text-body text-ink-secondary">Belum ada data unit.</td>
             </tr>
         @endforelse
 
@@ -404,7 +422,7 @@
                         <x-input size="sm" type="text" name="sn" required />
                     </div>
                 </div>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                         <label class="mb-1.5 block text-label text-ink-primary">Maker</label>
                         <x-select size="sm" name="maker_id">
@@ -420,6 +438,14 @@
                             @foreach ($stages as $st)
                                 <option value="{{ $st->value }}">{{ $st->value }}</option>
                             @endforeach
+                        </x-select>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-label text-ink-primary">Kondisi</label>
+                        <x-select size="sm" name="penanda">
+                            <option value="">Good</option>
+                            <option value="Hold">Hold</option>
+                            <option value="Scrap">Scrap</option>
                         </x-select>
                     </div>
                     <div>
@@ -488,7 +514,7 @@
 
             <template x-if="!unitLoading && !unitError && unitDetail">
                 <div class="space-y-5">
-                    <div class="grid grid-cols-2 gap-3 rounded-control border border-border-hairline bg-surface-page p-4 text-caption sm:grid-cols-4">
+                    <div class="grid grid-cols-2 gap-3 rounded-control border border-border-hairline bg-surface-page p-4 text-caption sm:grid-cols-5">
                         <div>
                             <span class="block text-ink-secondary">Maker</span>
                             <span class="mt-0.5 block text-label font-semibold text-ink-primary" x-text="unitDetail.unit.maker || 'Belum ada'"></span>
@@ -506,6 +532,12 @@
                             <span class="mt-1 inline-flex items-center rounded-pill border px-2.5 py-0.5 text-caption font-medium"
                                   :class="unitDetail.unit.tahap_classes"
                                   x-text="unitDetail.unit.tahap"></span>
+                        </div>
+                        <div>
+                            <span class="block text-ink-secondary">Kondisi</span>
+                            <span class="mt-1 inline-flex items-center rounded-pill border px-2.5 py-0.5 text-caption font-medium"
+                                  :class="unitDetail.unit.kondisi_classes"
+                                  x-text="unitDetail.unit.kondisi"></span>
                         </div>
                     </div>
 
@@ -536,7 +568,10 @@
                                             <span class="ml-2 font-mono text-ink-primary" x-text="p.sn"></span>
                                             <span class="ml-2 text-ink-secondary" x-text="'Maker: ' + (p.maker || '-')"></span>
                                         </div>
-                                        <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="p.tahap_classes" x-text="p.tahap"></span>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="p.tahap_classes" x-text="p.tahap"></span>
+                                            <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="p.kondisi_classes" x-text="p.kondisi"></span>
+                                        </div>
                                     </button>
                                 </template>
                             </div>
@@ -550,6 +585,7 @@
                                 <div class="flex flex-wrap items-center justify-between gap-2 py-1">
                                     <div class="flex items-center gap-2">
                                         <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="log.tahap_classes" x-text="log.tahap"></span>
+                                        <span class="rounded-pill border px-2.5 py-0.5 text-caption font-medium" :class="log.kondisi_classes" x-text="log.kondisi"></span>
                                         <span class="font-mono text-caption text-ink-secondary" x-text="log.wo_number || ''"></span>
                                     </div>
                                     <span class="text-ink-muted" x-text="log.occurred_at + ' · ' + log.source"></span>

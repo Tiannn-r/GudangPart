@@ -156,7 +156,7 @@ class P9StageMapper
         }
 
         if (in_array($qcStatus, self::QC_REWORK_GROUP, true) || $masterStatus === 'REWORK') {
-            return PartPenanda::Rework;
+            return PartPenanda::Hold;
         }
 
         return null;
