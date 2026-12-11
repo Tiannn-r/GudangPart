@@ -67,7 +67,7 @@ class GudangController extends Controller
 
         $tab = $request->query('tab') === 'sets' ? 'sets' : 'parts';
 
-        $kpis = $this->partQuery->getKpis($activeProductId);
+        $kpis = $this->partQuery->getKpis($activeProductId, $filters);
 
         $lastSyncRun = FaSyncRun::query()
             ->when($activeProductId !== null, fn ($q) => $q->where('product_id', $activeProductId))

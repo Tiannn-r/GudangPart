@@ -23,58 +23,84 @@ class PartQueryService
     public const SETS_PER_PAGE = 25;
 
     /**
-     * 8 Tahap + 3 Penanda KPI strip (cache file 3 menit, auto-invalidasi saat sync/import).
+     * 8 Tahap + 3 Kondisi KPI strip (cache file 3 menit saat tanpa filter silang).
      *
+     * @param array<string, mixed> $filters
      * @return array{stages: array<string, int>, flags: array<string, int>, total: int}
      */
-    public function getKpis(?int $productId = null): array
+    public function getKpis(?int $productId = null, array $filters = []): array
     {
-        $cacheKey = self::KPI_CACHE_PREFIX . ($productId ?? 'all');
+        $hasCrossFilter = !empty($filters['tahap']) || !empty($filters['penanda']) || !empty($filters['q']);
 
-        return Cache::store('file')->remember($cacheKey, self::KPI_CACHE_SECONDS, function () use ($productId) {
-            $query = PartUnit::query();
-            if ($productId !== null) {
-                $query->where('product_id', $productId);
-            }
+        if (!$hasCrossFilter) {
+            $cacheKey = self::KPI_CACHE_PREFIX . ($productId ?? 'all');
 
-            $tahapCounts = (clone $query)
-                ->select('tahap', DB::raw('COUNT(*) as cnt'))
-                ->groupBy('tahap')
-                ->pluck('cnt', 'tahap')
-                ->all();
+            return Cache::store('file')->remember($cacheKey, self::KPI_CACHE_SECONDS, fn () => $this->computeKpis([
+                'product_id' => $productId,
+            ]));
+        }
 
-            $penandaCounts = (clone $query)
-                ->whereNotNull('penanda')
-                ->select('penanda', DB::raw('COUNT(*) as cnt'))
-                ->groupBy('penanda')
-                ->pluck('cnt', 'penanda')
-                ->all();
+        return $this->computeKpis([
+            'product_id' => $productId,
+            'q' => $filters['q'] ?? '',
+            'tahap' => $filters['tahap'] ?? '',
+            'penanda' => $filters['penanda'] ?? '',
+        ]);
+    }
 
-            $stages = [];
-            $total = 0;
-            foreach (PartTahap::ordered() as $stage) {
-                $count = (int) ($tahapCounts[$stage->value] ?? 0);
-                $stages[$stage->value] = $count;
-                $total += $count;
-            }
+    /**
+     * @param array<string, mixed> $filters
+     * @return array{stages: array<string, int>, flags: array<string, int>, total: int}
+     */
+    private function computeKpis(array $filters): array
+    {
+        $stageQuery = $this->buildFilteredUnitQuery([
+            'product_id' => $filters['product_id'] ?? null,
+            'q' => $filters['q'] ?? '',
+            'penanda' => $filters['penanda'] ?? '',
+        ]);
 
-            $holdCount = (int) ($penandaCounts[PartPenanda::Hold->value] ?? 0)
-                + (int) ($penandaCounts[PartPenanda::Rework->value] ?? 0);
-            $scrapCount = (int) ($penandaCounts[PartPenanda::Scrap->value] ?? 0);
-            $goodCount = max(0, $total - $holdCount - $scrapCount);
+        $tahapCounts = $stageQuery
+            ->select('tahap', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('tahap')
+            ->pluck('cnt', 'tahap')
+            ->all();
 
-            $flags = [
-                'Good' => $goodCount,
+        $stages = [];
+        $stageTotal = 0;
+        foreach (PartTahap::ordered() as $stage) {
+            $count = (int) ($tahapCounts[$stage->value] ?? 0);
+            $stages[$stage->value] = $count;
+            $stageTotal += $count;
+        }
+
+        $flagQuery = $this->buildFilteredUnitQuery([
+            'product_id' => $filters['product_id'] ?? null,
+            'q' => $filters['q'] ?? '',
+            'tahap' => $filters['tahap'] ?? '',
+        ]);
+
+        $flagTotal = (clone $flagQuery)->count();
+        $penandaCounts = $flagQuery
+            ->whereNotNull('penanda')
+            ->select('penanda', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('penanda')
+            ->pluck('cnt', 'penanda')
+            ->all();
+
+        $holdCount = (int) ($penandaCounts[PartPenanda::Hold->value] ?? 0)
+            + (int) ($penandaCounts[PartPenanda::Rework->value] ?? 0);
+        $scrapCount = (int) ($penandaCounts[PartPenanda::Scrap->value] ?? 0);
+
+        return [
+            'stages' => $stages,
+            'flags' => [
+                'Good' => max(0, $flagTotal - $holdCount - $scrapCount),
                 'Hold' => $holdCount,
                 'Scrap' => $scrapCount,
-            ];
-
-            return [
-                'stages' => $stages,
-                'flags' => $flags,
-                'total' => $total,
-            ];
-        });
+            ],
+            'total' => $stageTotal,
+        ];
     }
 
     public function clearKpiCache(): void
