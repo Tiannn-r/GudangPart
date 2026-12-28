@@ -19,6 +19,7 @@
         },
         'marker' => match ($value) {
             'Hold' => 'border-marker-hold-border bg-marker-hold-bg text-marker-hold-text',
+            'Declined' => 'border-marker-declined-border bg-marker-declined-bg text-marker-declined-text',
             'Rework' => 'border-marker-rework-border bg-marker-rework-bg text-marker-rework-text',
             'Scrap' => 'border-marker-scrap-border bg-marker-scrap-bg text-marker-scrap-text',
             default => 'border-border-hairline bg-surface-muted text-ink-secondary',
@@ -43,6 +44,7 @@
         'Siap Kirim' => 'bg-stage-siapkirim-dot',
         'Dikirim' => 'bg-stage-dikirim-dot',
         'Hold' => 'bg-warning-600',
+        'Declined' => 'bg-marker-declined-text',
         'Rework' => 'bg-marker-rework-text',
         'Scrap' => 'bg-marker-scrap-text',
         'success' => 'bg-success-600',

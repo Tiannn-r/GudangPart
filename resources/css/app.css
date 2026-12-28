@@ -103,6 +103,10 @@
     --color-marker-rework-text: #C2410C;
     --color-marker-rework-border: #FED7AA;
 
+    --color-marker-declined-bg: #FFF7ED;
+    --color-marker-declined-text: #C2410C;
+    --color-marker-declined-border: #FED7AA;
+
     --color-marker-scrap-bg: #FFF1F2;
     --color-marker-scrap-text: #9F1239;
     --color-marker-scrap-border: #FECDD3;

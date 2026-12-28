@@ -143,12 +143,17 @@ class P9StageMapper
         }
 
         if (
-            in_array($masterStatus, ['HOLD', 'PENDING VERIF ADMIN'], true)
-            || in_array($masterStatus, self::DECLINED_GROUP, true)
+            in_array($masterStatus, self::DECLINED_GROUP, true)
             || in_array($assyStatus, self::DECLINED_GROUP, true)
             || in_array($wrStatus, self::DECLINED_GROUP, true)
             || in_array($verifiedStatus, self::DECLINED_GROUP, true)
             || $isDeclined
+        ) {
+            return PartPenanda::Declined;
+        }
+
+        if (
+            in_array($masterStatus, ['HOLD', 'PENDING VERIF ADMIN'], true)
             || $this->isAssyTestFailed($assyTestStatus)
             || in_array($qcStatus, self::QC_HOLD_GROUP, true)
         ) {

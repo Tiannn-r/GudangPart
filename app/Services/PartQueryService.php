@@ -129,13 +129,15 @@ class PartQueryService
 
         $holdCount = (int) ($penandaCounts[PartPenanda::Hold->value] ?? 0)
             + (int) ($penandaCounts[PartPenanda::Rework->value] ?? 0);
+        $declinedCount = (int) ($penandaCounts[PartPenanda::Declined->value] ?? 0);
         $scrapCount = (int) ($penandaCounts[PartPenanda::Scrap->value] ?? 0);
 
         return [
             'stages' => $stages,
             'flags' => [
-                'Good' => max(0, $flagTotal - $holdCount - $scrapCount),
+                'Good' => max(0, $flagTotal - $holdCount - $declinedCount - $scrapCount),
                 'Hold' => $holdCount,
+                'Declined' => $declinedCount,
                 'Scrap' => $scrapCount,
             ],
             'total' => $stageTotal,

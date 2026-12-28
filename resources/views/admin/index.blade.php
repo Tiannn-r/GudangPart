@@ -160,6 +160,7 @@
                     <option value="">Kondisi</option>
                     <option value="Good" @selected(($filters['penanda'] ?? '') === 'Good')>Good</option>
                     <option value="Hold" @selected(($filters['penanda'] ?? '') === 'Hold')>Hold</option>
+                    <option value="Declined" @selected(($filters['penanda'] ?? '') === 'Declined')>Declined</option>
                     <option value="Scrap" @selected(($filters['penanda'] ?? '') === 'Scrap')>Scrap</option>
                 </x-select>
             </div>
@@ -445,6 +446,7 @@
                         <x-select size="sm" name="penanda">
                             <option value="">Good</option>
                             <option value="Hold">Hold</option>
+                            <option value="Declined">Declined</option>
                             <option value="Scrap">Scrap</option>
                         </x-select>
                     </div>

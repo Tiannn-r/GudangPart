@@ -5,6 +5,7 @@ namespace App\Enums;
 enum PartPenanda: string
 {
     case Hold = 'Hold';
+    case Declined = 'Declined';
     case Rework = 'Rework';
     case Scrap = 'Scrap';
 
@@ -15,6 +16,7 @@ enum PartPenanda: string
     {
         return [
             self::Hold,
+            self::Declined,
             self::Rework,
             self::Scrap,
         ];
@@ -32,6 +34,7 @@ enum PartPenanda: string
     {
         return match ($this) {
             self::Hold, self::Rework => 'Hold',
+            self::Declined => 'Declined',
             self::Scrap => 'Scrap',
         };
     }
@@ -40,6 +43,7 @@ enum PartPenanda: string
     {
         return match ($this) {
             self::Hold, self::Rework => 'border-marker-hold-border bg-marker-hold-bg text-marker-hold-text',
+            self::Declined => 'border-marker-declined-border bg-marker-declined-bg text-marker-declined-text',
             self::Scrap => 'border-marker-scrap-border bg-marker-scrap-bg text-marker-scrap-text',
         };
     }

@@ -116,7 +116,7 @@ class P9StageMapperTest extends TestCase
         $this->assertSame(PartTahap::Tersedia, $res['tahap']);
         $this->assertSame(PartPenanda::Hold, $res['penanda']);
 
-        // Declined at Receipts -> Receipts + Hold
+        // Declined at Receipts -> Receipts + Declined
         $res = $this->mapper->map([
             'master_status' => 'Supplied',
             'allocated_tray_id' => 10,
@@ -127,7 +127,7 @@ class P9StageMapperTest extends TestCase
             'warehouse_receipt_status' => 'DECLINED',
         ]);
         $this->assertSame(PartTahap::Receipts, $res['tahap']);
-        $this->assertSame(PartPenanda::Hold, $res['penanda']);
+        $this->assertSame(PartPenanda::Declined, $res['penanda']);
 
         // Failed TF1 (NOT GOOD) -> TF1 + Hold
         $res = $this->mapper->map([

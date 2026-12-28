@@ -160,11 +160,12 @@
         </div>
     </section>
 
-    {{-- Interactive Kondisi Chips: Good / Hold / Scrap --}}
+    {{-- Interactive Kondisi Chips: Good / Hold / Declined / Scrap --}}
     @php
         $kondisiChips = [
             'Good' => 'border-success-200 bg-success-50 text-success-700',
             'Hold' => 'border-marker-hold-border bg-marker-hold-bg text-marker-hold-text',
+            'Declined' => 'border-marker-declined-border bg-marker-declined-bg text-marker-declined-text',
             'Scrap' => 'border-marker-scrap-border bg-marker-scrap-bg text-marker-scrap-text',
         ];
     @endphp
@@ -407,6 +408,7 @@
                     <option value="">Kondisi</option>
                     <option value="Good">Good</option>
                     <option value="Hold">Hold</option>
+                    <option value="Declined">Declined</option>
                     <option value="Scrap">Scrap</option>
                 </x-select>
             </div>
