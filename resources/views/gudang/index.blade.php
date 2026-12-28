@@ -386,7 +386,7 @@
 
         {{-- Filter Internal Panel --}}
         <div class="grid grid-cols-1 gap-2.5 border-b border-border-hairline bg-surface-page px-6 py-3.5 sm:grid-cols-12">
-            <div class="sm:col-span-5">
+            <div class="sm:col-span-4">
                 <x-search-input
                     size="sm"
                     x-model="panelSearch"
@@ -395,16 +395,16 @@
                 />
             </div>
             <div class="sm:col-span-3">
-                <x-select size="sm" x-model="panelTahap" @change="loadPanelPage(1)">
-                    <option value="">Semua Tahap</option>
+                <x-select size="sm" x-model="panelTahap" @change="loadPanelPage(1)" aria-label="Filter Tahap">
+                    <option value="">Tahap</option>
                     @foreach ($stages as $st)
                         <option value="{{ $st->value }}">{{ $st->value }}</option>
                     @endforeach
                 </x-select>
             </div>
-            <div class="sm:col-span-2">
+            <div class="sm:col-span-3">
                 <x-select size="sm" x-model="panelPenanda" @change="loadPanelPage(1)" aria-label="Filter Kondisi">
-                    <option value="">Semua Kondisi</option>
+                    <option value="">Kondisi</option>
                     <option value="Good">Good</option>
                     <option value="Hold">Hold</option>
                     <option value="Scrap">Scrap</option>
