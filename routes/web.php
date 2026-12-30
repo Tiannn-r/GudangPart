@@ -31,8 +31,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/maker-export', [GudangController::class, 'exportMissingMakersXlsx'])->name('maker.export');
         Route::get('/maker-template', [GudangController::class, 'downloadMakerTemplate'])->name('maker.template');
         Route::post('/maker-import', [GudangController::class, 'uploadMakerFile'])->name('maker.import');
-        Route::get('/import/template', [GudangController::class, 'downloadImportTemplate'])->name('import.template');
-        Route::post('/import', [GudangController::class, 'importParts'])->name('import.store');
 
         // Anomali & Riwayat Sinkronisasi FA
         Route::get('/anomali', [GudangController::class, 'anomaliesIndex'])->name('anomalies.index');

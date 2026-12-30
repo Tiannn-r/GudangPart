@@ -112,9 +112,6 @@
             <x-button type="button" variant="secondary" size="sm" @click="openModal = 'importMaker'">
                 Import Maker
             </x-button>
-            <x-button type="button" variant="secondary" size="sm" @click="openModal = 'importPart'">
-                Import Part
-            </x-button>
             <x-button type="button" variant="primary" size="sm" @click="openModal = 'addPart'">
                 Tambah Part
             </x-button>
@@ -358,56 +355,6 @@
                     <input type="checkbox" name="allow_overwrite" value="1" class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
                     <span>Timpa maker yang sudah terisi (default: hanya isi yang kosong)</span>
                 </label>
-                <div class="flex justify-end gap-2 pt-2">
-                    <x-button type="button" variant="secondary" size="sm" @click="openModal = null">Batal</x-button>
-                    <x-button type="submit" variant="primary" size="sm">Import</x-button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    {{-- Modal: Import Part (.xlsx / .csv) --}}
-    <div x-show="openModal === 'importPart'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/40 p-4 backdrop-blur-sm">
-        <div @click.outside="openModal = null" class="w-full max-w-lg rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
-            <div class="mb-5 flex items-center justify-between">
-                <h2 class="text-section-title text-ink-primary">Import Part</h2>
-                <button type="button" @click="openModal = null" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30" aria-label="Tutup">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-            <div class="mb-4 flex items-center justify-between rounded-control border border-border-hairline bg-surface-page p-3.5 text-caption">
-                <span class="font-medium text-ink-primary">Template Standar Excel (.xlsx)</span>
-                <x-button variant="secondary" size="sm" :href="route('admin.import.template')">Unduh</x-button>
-            </div>
-            <form method="POST" action="{{ route('admin.import.store') }}" enctype="multipart/form-data" class="space-y-4" x-data="{ fileName: '' }">
-                @csrf
-                <label class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-border-strong bg-surface-page px-4 py-6 text-center transition-colors hover:border-brand-600/50 hover:bg-surface-muted/50">
-                    <svg class="h-6 w-6 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15V3m0 0 4 4m-4-4-4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                    </svg>
-                    <span class="rounded-pill border border-border-hairline bg-surface-card px-4 py-1.5 text-label text-ink-primary shadow-soft">
-                        Pilih File (.xlsx / .csv)
-                    </span>
-                    <span class="text-caption text-ink-secondary" x-text="fileName || 'Belum ada file dipilih'"></span>
-                    <input type="file"
-                           name="import_file"
-                           accept=".xlsx,.csv,.txt"
-                           required
-                           @change="fileName = $event.target.files[0]?.name || ''"
-                           class="sr-only">
-                </label>
-                <div class="flex flex-wrap gap-4 text-caption text-ink-secondary">
-                    <label class="inline-flex cursor-pointer items-center gap-2">
-                        <input type="hidden" name="update_existing" value="0">
-                        <input type="checkbox" name="update_existing" value="1" checked class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
-                        <span>Perbarui jika SN ada</span>
-                    </label>
-                    <label class="inline-flex cursor-pointer items-center gap-2">
-                        <input type="hidden" name="auto_create_maker" value="0">
-                        <input type="checkbox" name="auto_create_maker" value="1" checked class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
-                        <span>Buat maker baru otomatis</span>
-                    </label>
-                </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <x-button type="button" variant="secondary" size="sm" @click="openModal = null">Batal</x-button>
                     <x-button type="submit" variant="primary" size="sm">Import</x-button>
