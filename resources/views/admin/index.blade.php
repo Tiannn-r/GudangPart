@@ -109,11 +109,8 @@
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-page-title text-ink-primary">Kelola Part &amp; Maker</h1>
         <div class="flex flex-wrap gap-2">
-            <x-button type="button" variant="secondary" size="sm" @click="openModal = 'importMaker'">
+            <x-button type="button" variant="primary" size="sm" @click="openModal = 'importMaker'">
                 Import Maker
-            </x-button>
-            <x-button type="button" variant="primary" size="sm" @click="openModal = 'addPart'">
-                Tambah Part
             </x-button>
         </div>
     </div>
@@ -358,92 +355,6 @@
                 <div class="flex justify-end gap-2 pt-2">
                     <x-button type="button" variant="secondary" size="sm" @click="openModal = null">Batal</x-button>
                     <x-button type="submit" variant="primary" size="sm">Import</x-button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    {{-- Modal: Tambah Unit Part --}}
-    <div x-show="openModal === 'addPart'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/40 p-4 backdrop-blur-sm">
-        <div @click.outside="openModal = null" class="w-full max-w-lg rounded-card border border-border-hairline bg-surface-card p-6 shadow-hover-lift">
-            <div class="mb-5 flex items-center justify-between">
-                <h2 class="text-section-title text-ink-primary">Tambah Part</h2>
-                <button type="button" @click="openModal = null" class="grid h-9 w-9 cursor-pointer place-content-center rounded-pill text-ink-muted hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30" aria-label="Tutup">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-            <form method="POST" action="{{ route('admin.units.store') }}" class="space-y-4">
-                @csrf
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-1.5 block text-label text-ink-primary">Jenis Part</label>
-                        <x-select size="sm" name="part_id" x-model="newUnitPartId" required>
-                            <option value="">-- Pilih Part --</option>
-                            @foreach ($mainParts as $part)
-                                <option value="{{ $part->id }}">{{ $part->product?->code }} · Part {{ $part->code }}</option>
-                            @endforeach
-                        </x-select>
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-label text-ink-primary">SN</label>
-                        <x-input size="sm" type="text" name="sn" required />
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-1.5 block text-label text-ink-primary">Maker</label>
-                        <x-select size="sm" name="maker_id">
-                            <option value="">-- Belum Ada --</option>
-                            @foreach ($makers as $maker)
-                                <option value="{{ $maker->id }}">{{ $maker->name }}</option>
-                            @endforeach
-                        </x-select>
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-label text-ink-primary">Tahap</label>
-                        <x-select size="sm" name="tahap">
-                            @foreach ($stages as $st)
-                                <option value="{{ $st->value }}">{{ $st->value }}</option>
-                            @endforeach
-                        </x-select>
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-label text-ink-primary">Kondisi</label>
-                        <x-select size="sm" name="penanda">
-                            <option value="">Good</option>
-                            <option value="Hold">Hold</option>
-                            <option value="Declined">Declined</option>
-                            <option value="Scrap">Scrap</option>
-                        </x-select>
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-label text-ink-primary">WO</label>
-                        <x-input size="sm" type="text" name="wo_number" />
-                    </div>
-                </div>
-
-                <template x-if="selectedComponents.length > 0">
-                    <div class="rounded-control border border-border-hairline bg-surface-page p-4">
-                        <p class="mb-2.5 text-label font-semibold text-ink-primary">Maker Penyusun</p>
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <template x-for="comp in selectedComponents" :key="comp.id">
-                                <div>
-                                    <label class="mb-1 block text-caption text-ink-secondary" x-text="'Part ' + comp.code"></label>
-                                    <x-select size="sm" x-bind:name="'component_makers[' + comp.id + ']'">
-                                        <option value="">-- Belum Ada --</option>
-                                        @foreach ($makers as $maker)
-                                            <option value="{{ $maker->id }}">{{ $maker->name }}</option>
-                                        @endforeach
-                                    </x-select>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
-                </template>
-
-                <div class="flex justify-end gap-2 pt-2">
-                    <x-button type="button" variant="secondary" size="sm" @click="openModal = null">Batal</x-button>
-                    <x-button type="submit" variant="primary" size="sm">Simpan</x-button>
                 </div>
             </form>
         </div>

@@ -26,7 +26,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/', [GudangController::class, 'adminIndex'])->name('index');
         Route::post('/refresh-fa', [GudangController::class, 'refreshFaData'])->name('refresh-fa');
-        Route::post('/part-units', [GudangController::class, 'storeUnit'])->name('units.store');
         Route::post('/part-units/bulk-maker', [GudangController::class, 'bulkAssignMaker'])->name('bulk-maker');
         Route::get('/maker-export', [GudangController::class, 'exportMissingMakersXlsx'])->name('maker.export');
         Route::get('/maker-template', [GudangController::class, 'downloadMakerTemplate'])->name('maker.template');
