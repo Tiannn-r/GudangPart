@@ -156,6 +156,74 @@ class BulkMakerService
     }
 
     /**
+     * Buat file template standar Excel (.xlsx) untuk Import Maker (Sheet Template_Maker & Panduan_Standar).
+     */
+    public function buildMakerTemplateXlsx(string $outputPath): void
+    {
+        $componentParts = Part::query()
+            ->where('role', Part::ROLE_COMPONENT)
+            ->orderByRaw('CAST(code AS UNSIGNED), code')
+            ->get(['id', 'code', 'name'])
+            ->unique('code')
+            ->values();
+
+        $headers = ['Produk', 'Jenis Part', 'SN', 'Set Code', 'Tahap', 'Nama Maker'];
+        foreach ($componentParts as $comp) {
+            $headers[] = "Maker Penyusun Part {$comp->code}";
+        }
+
+        $emptyComps = array_fill(0, $componentParts->count(), '');
+        $compExamples = [];
+        foreach ($componentParts as $comp) {
+            $compExamples[] = $comp->code === '9' ? 'Imel' : ($comp->code === '4' ? 'Heni' : 'Imel');
+        }
+
+        $dataRows = [
+            $headers,
+            array_merge(['P9', '1', 'P1-0001', '', 'Tersedia', 'Budi'], $emptyComps),
+            array_merge(['P9', '15', 'M1104801', 'WH/WO/000001#01', 'Dirakit', 'Abdul'], $compExamples),
+        ];
+
+        $dataWidths = array_merge(
+            [12, 14, 22, 22, 14, 20],
+            array_fill(0, $componentParts->count(), 24)
+        );
+
+        $guideRows = [
+            ['Kolom', 'Sifat', 'Keterangan & Contoh'],
+            ['Produk', 'Disarankan', 'Kode produk terdaftar (mis. P9, S01, M01).'],
+            ['Jenis Part', 'Wajib', 'Kode part sesuai katalog produk (mis. 1, 12, 15).'],
+            ['SN', 'Wajib', 'Serial number unit yang SUDAH ADA di Gudang Part. Hapus baris contoh sebelum upload.'],
+            ['Set Code', 'Opsional', 'Informatif saja (diabaikan saat import maker).'],
+            ['Tahap', 'Opsional', 'Informatif saja (tidak mengubah tahap dari FA).'],
+            ['Nama Maker', 'Opsional', 'Nama pembuat utama perorangan (mis. Abdul, Budi). Maker baru dibuat otomatis.'],
+        ];
+
+        foreach ($componentParts as $comp) {
+            $guideRows[] = [
+                "Maker Penyusun Part {$comp->code}",
+                'Opsional',
+                "Nama pembuat penyusun Part {$comp->code} ({$comp->name}) untuk part gabungan.",
+            ];
+        }
+
+        $guideRows[] = ['Aturan Default', '-', 'Hanya mengisi maker yang masih kosong. Centang opsi Timpa jika ingin mengganti maker lama.'];
+
+        $this->xlsxService->writeXlsx($outputPath, [
+            [
+                'name' => 'Template_Maker',
+                'rows' => $dataRows,
+                'widths' => $dataWidths,
+            ],
+            [
+                'name' => 'Panduan_Standar',
+                'rows' => $guideRows,
+                'widths' => [26, 14, 72],
+            ],
+        ]);
+    }
+
+    /**
      * Import Maker & Penyusun dari .xlsx atau .csv (chunk 500 baris).
      * Default: hanya mengisi maker yang kosong; tidak menimpa maker yang sudah ada.
      *

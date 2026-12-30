@@ -317,6 +317,10 @@
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                 </button>
             </div>
+            <div class="mb-4 flex items-center justify-between rounded-control border border-border-hairline bg-surface-page p-3.5 text-caption">
+                <span class="font-medium text-ink-primary">Template Standar Excel (.xlsx)</span>
+                <x-button variant="secondary" size="sm" :href="route('admin.maker.template')">Unduh</x-button>
+            </div>
             <form method="POST" action="{{ route('admin.maker.import') }}" enctype="multipart/form-data" class="space-y-4" x-data="{ fileName: '' }">
                 @csrf
                 <label class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-border-strong bg-surface-page px-4 py-6 text-center transition-colors hover:border-brand-600/50 hover:bg-surface-muted/50">

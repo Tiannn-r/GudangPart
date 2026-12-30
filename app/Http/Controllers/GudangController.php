@@ -481,6 +481,23 @@ class GudangController extends Controller
             ->deleteFileAfterSend(true);
     }
 
+    public function downloadMakerTemplate(): BinaryFileResponse
+    {
+        $tmpBase = tempnam(sys_get_temp_dir(), 'gp_mkr_tpl_');
+        $xlsxPath = ($tmpBase !== false ? $tmpBase : storage_path('app/maker_template_tmp')) . '.xlsx';
+        if ($tmpBase !== false && is_file($tmpBase)) {
+            @unlink($tmpBase);
+        }
+
+        $this->bulkMaker->buildMakerTemplateXlsx($xlsxPath);
+
+        return response()
+            ->download($xlsxPath, 'template-import-maker.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])
+            ->deleteFileAfterSend(true);
+    }
+
     public function uploadMakerFile(Request $request): RedirectResponse
     {
         $validated = $request->validate([

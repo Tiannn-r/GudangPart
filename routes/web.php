@@ -29,6 +29,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/part-units', [GudangController::class, 'storeUnit'])->name('units.store');
         Route::post('/part-units/bulk-maker', [GudangController::class, 'bulkAssignMaker'])->name('bulk-maker');
         Route::get('/maker-export', [GudangController::class, 'exportMissingMakersXlsx'])->name('maker.export');
+        Route::get('/maker-template', [GudangController::class, 'downloadMakerTemplate'])->name('maker.template');
         Route::post('/maker-import', [GudangController::class, 'uploadMakerFile'])->name('maker.import');
         Route::get('/import/template', [GudangController::class, 'downloadImportTemplate'])->name('import.template');
         Route::post('/import', [GudangController::class, 'importParts'])->name('import.store');
