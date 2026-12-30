@@ -239,20 +239,30 @@ class BulkMakerService
         string $filePath,
         string $extension,
         bool $onlyEmptyMaker = true,
-        bool $autoCreateMaker = true
+        bool $autoCreateMaker = true,
+        ?int $defaultPartId = null,
+        ?string $filterOp = null
     ): array {
         DB::disableQueryLog();
 
         $makersByName = $this->buildMakerLookup();
         $parts = Part::with(['product:id,code', 'componentParts:id,code'])->get();
         $partsByKey = [];
+        $defaultPart = null;
         foreach ($parts as $p) {
             $pCode = strtoupper((string) ($p->product?->code ?? ''));
             $partsByKey["{$pCode}|{$p->code}"] = $p;
             if (!isset($partsByKey["*|{$p->code}"])) {
                 $partsByKey["*|{$p->code}"] = $p;
             }
+            if ($defaultPartId !== null && $p->id === $defaultPartId) {
+                $defaultPart = $p;
+            }
         }
+
+        $normalizedFilterOp = $filterOp !== null && trim($filterOp) !== ''
+            ? strtoupper((string) preg_replace('/\s+/', '', trim($filterOp)))
+            : null;
 
         $ext = strtolower(trim($extension));
         $chunks = $ext === 'xlsx'
@@ -292,6 +302,8 @@ class BulkMakerService
             DB::transaction(function () use (
                 $chunk,
                 $partsByKey,
+                $defaultPart,
+                $normalizedFilterOp,
                 &$makersByName,
                 $unitsMap,
                 $onlyEmptyMaker,
@@ -308,30 +320,47 @@ class BulkMakerService
                     $line = $item['line'];
                     $r = $item['data'];
 
+                    // Filter OP opsional untuk file Apps Script (mis. OP 70)
+                    if ($normalizedFilterOp !== null && array_key_exists('op', $r)) {
+                        $rowOp = strtoupper((string) preg_replace('/\s+/', '', trim((string) $r['op'])));
+                        if ($rowOp !== $normalizedFilterOp) {
+                            $skipped++;
+                            continue;
+                        }
+                    }
+
                     $productCode = strtoupper(trim((string) ($r['produk'] ?? $r['product_code'] ?? '')));
                     $partCode = trim((string) ($r['jenis_part'] ?? $r['part_code'] ?? $r['part_type'] ?? ''));
                     $sn = strtoupper(trim((string) ($r['sn'] ?? $r['serial_number'] ?? '')));
-                    $makerName = trim((string) ($r['nama_maker'] ?? $r['maker_name'] ?? $r['maker'] ?? ''));
+                    $makerName = trim((string) ($r['nama_maker'] ?? $r['maker_name'] ?? $r['maker'] ?? $r['operator'] ?? ''));
 
-                    if ($partCode === '' || $sn === '') {
+                    if ($sn === '') {
                         $skipped++;
-                        $errors[] = "Baris {$line}: Jenis Part dan SN wajib diisi.";
+                        $errors[] = "Baris {$line}: SN wajib diisi.";
                         continue;
                     }
 
-                    $part = ($productCode !== '' ? ($partsByKey["{$productCode}|{$partCode}"] ?? null) : null)
-                        ?? ($partsByKey["*|{$partCode}"] ?? null);
+                    if ($partCode !== '') {
+                        $part = ($productCode !== '' ? ($partsByKey["{$productCode}|{$partCode}"] ?? null) : null)
+                            ?? ($partsByKey["*|{$partCode}"] ?? null);
+                    } else {
+                        $part = $defaultPart;
+                    }
 
                     if (!$part) {
                         $skipped++;
-                        $errors[] = "Baris {$line}: Jenis Part '{$partCode}' tidak dikenal.";
+                        $errors[] = $partCode === ''
+                            ? "Baris {$line}: Jenis Part tidak ada — pilih Part Default untuk file Apps Script."
+                            : "Baris {$line}: Jenis Part '{$partCode}' tidak dikenal.";
                         continue;
                     }
+
+                    $displayPartCode = $partCode !== '' ? $partCode : $part->code;
 
                     $unit = $unitsMap["{$part->id}|{$sn}"] ?? null;
                     if (!$unit) {
                         $skipped++;
-                        $errors[] = "Baris {$line}: Unit {$partCode} / {$sn} tidak ditemukan.";
+                        $errors[] = "Baris {$line}: Unit {$displayPartCode} / {$sn} tidak ditemukan.";
                         continue;
                     }
 

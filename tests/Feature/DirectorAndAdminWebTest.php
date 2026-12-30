@@ -218,4 +218,80 @@ class DirectorAndAdminWebTest extends TestCase
         ])->assertRedirect('/admin/users');
         $this->assertDatabaseHas('users', ['email' => 'admin2@gmail.com']);
     }
+
+    public function test_admin_can_download_maker_template_and_import_apps_script_format(): void
+    {
+        $this->post('/admin/login', [
+            'email' => 'admin@gmail.com',
+            'password' => 'admin123',
+        ])->assertRedirect('/admin');
+
+        // 1. Download template Excel (.xlsx)
+        $templateRes = $this->get('/admin/maker-template');
+        $templateRes->assertOk();
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $templateRes->headers->get('content-type')
+        );
+
+        // 2. Prepare P9 Part 1 units with leading-zero SNs matching Apps Script export
+        $p9 = Product::where('code', 'P9')->firstOrFail();
+        $part1 = Part::where('product_id', $p9->id)->where('code', '1')->firstOrFail();
+
+        $u006 = PartUnit::create([
+            'product_id' => $p9->id,
+            'part_id' => $part1->id,
+            'sn' => '006',
+            'tahap' => PartTahap::Tersedia,
+        ]);
+        $u009 = PartUnit::create([
+            'product_id' => $p9->id,
+            'part_id' => $part1->id,
+            'sn' => '009',
+            'tahap' => PartTahap::Tersedia,
+        ]);
+        $u011 = PartUnit::create([
+            'product_id' => $p9->id,
+            'part_id' => $part1->id,
+            'sn' => '011',
+            'tahap' => PartTahap::Tersedia,
+        ]);
+
+        // 3. Upload Apps Script Excel (.xlsx) (Timestamp, SN, Operator, Mesin, Shift, OP) with default_part_id & filter_op
+        $xlsxPath = $this->tempDir . DIRECTORY_SEPARATOR . 'apps_script.xlsx';
+        /** @var SimpleXlsxService $xlsx */
+        $xlsx = app(SimpleXlsxService::class);
+        $xlsx->writeXlsx($xlsxPath, [[
+            'name' => 'Sheet1',
+            'rows' => [
+                ['Timestamp', 'SN', 'Operator', 'Mesin', 'Shift', 'OP'],
+                ['03/12/2026 11:16:23', '006', 'Richi', 'Mesin Milling 3', 'Shift 1', 'OP 70'],
+                ['03/12/2026 11:16:34', '009', 'Budi', 'Mesin Milling 3', 'Shift 1', 'OP 20'],
+                ['04/12/2026 01:08:52', '011', 'Marchel', 'Mesin Milling 3', 'Shift 3', 'OP 70'],
+            ],
+        ]]);
+
+        $res = $this->post('/admin/maker-import', [
+            'maker_file' => new UploadedFile($xlsxPath, 'apps_script.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
+            'default_part_id' => $part1->id,
+            'filter_op' => 'op70',
+        ]);
+        $res->assertRedirect();
+        $res->assertSessionMissing('csv_errors');
+
+        $this->assertSame('Richi', $u006->fresh()->maker?->name);
+        $this->assertSame('Marchel', $u011->fresh()->maker?->name);
+        $this->assertNull($u009->fresh()->maker_id);
+
+        // 4. Without default_part_id, missing Jenis Part reports a clear error
+        $resMissing = $this->post('/admin/maker-import', [
+            'maker_file' => new UploadedFile($xlsxPath, 'apps_script.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
+            'filter_op' => 'OP 70',
+        ]);
+        $resMissing->assertRedirect();
+        $resMissing->assertSessionHas('csv_errors', function (array $errors): bool {
+            return count($errors) === 2
+                && str_contains($errors[0], 'Part Default');
+        });
+    }
 }

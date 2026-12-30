@@ -503,16 +503,22 @@ class GudangController extends Controller
         $validated = $request->validate([
             'maker_file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:20480'],
             'allow_overwrite' => ['nullable', 'boolean'],
+            'default_part_id' => ['nullable', 'integer', 'exists:parts,id'],
+            'filter_op' => ['nullable', 'string', 'max:50'],
         ]);
 
         $file = $validated['maker_file'];
         $onlyEmpty = !$request->boolean('allow_overwrite', false);
+        $defaultPartId = !empty($validated['default_part_id']) ? (int) $validated['default_part_id'] : null;
+        $filterOp = isset($validated['filter_op']) ? trim((string) $validated['filter_op']) : null;
 
         $result = $this->bulkMaker->importMakerFile(
             $file->getRealPath(),
             (string) $file->getClientOriginalExtension(),
             $onlyEmpty,
-            true
+            true,
+            $defaultPartId,
+            $filterOp ?: null
         );
 
         $this->partQuery->clearKpiCache();

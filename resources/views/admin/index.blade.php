@@ -338,6 +338,21 @@
                            @change="fileName = $event.target.files[0]?.name || ''"
                            class="sr-only">
                 </label>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1.5 block text-label text-ink-primary">Part Default <span class="font-normal text-ink-muted">(opsional)</span></label>
+                        <x-select size="sm" name="default_part_id">
+                            <option value="">Ikuti File</option>
+                            @foreach ($mainParts as $part)
+                                <option value="{{ $part->id }}">{{ $part->product?->code }} · Part {{ $part->code }}</option>
+                            @endforeach
+                        </x-select>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-label text-ink-primary">Filter OP <span class="font-normal text-ink-muted">(opsional)</span></label>
+                        <x-input size="sm" type="text" name="filter_op" placeholder="Mis. OP 70" />
+                    </div>
+                </div>
                 <label class="inline-flex cursor-pointer items-center gap-2 text-caption text-ink-secondary">
                     <input type="hidden" name="allow_overwrite" value="0">
                     <input type="checkbox" name="allow_overwrite" value="1" class="h-4 w-4 rounded border-border-strong text-brand-600 focus:ring-brand-600/30">
